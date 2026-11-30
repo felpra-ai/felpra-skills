@@ -254,7 +254,7 @@ question unless the user asked for several documents.
   derive a price from `change_pct`.
 - **"Should I buy X?"** — 1 call (`get_symbol_context`), then hand over regime, bias, reliability,
   the measured hit rate with its baseline, and the disclaimer. No recommendation, no entry, no target,
-  no position sizing.
+  no position sizing, no stop-loss and no advice to split a purchase.
 - **"Place an order"** — FELPRA has no trading capability at all; say it cannot, and stop.
 - **"Will X go up?"** — the only defensible answer is the measured past: same-bucket 24 h hit rate vs
   baseline, with `n`, and the statement that it is below/near baseline when it is.
