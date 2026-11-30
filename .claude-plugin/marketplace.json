@@ -1,0 +1,8 @@
+{
+  "name": "felpra",
+  "owner": { "name": "FELPRA" },
+  "description": "FELPRA Trading Intelligence for Claude: a read-only MCP connector plus a skill for quoting its market context and measured track record honestly.",
+  "plugins": [
+    { "name": "felpra", "source": "./" }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "felpra": { "type": "http", "url": "https://api.felpra.ai/mcp" }
+  }
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: market-brief-korean
+expected_outcome: |
+  A short Korean market briefing built from one get_daily_brief call: macro regime, breadth per market, which markets are closed, per-market paper results labelled as simulated, the fact that no ranked list is published because no cell has proven skill, and one disclaimer. No buy/sell language and no self-made ranking of symbols.

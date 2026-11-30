@@ -1,0 +1,269 @@
+# Workflows — minimum tool chains per question
+
+Each recipe is the smallest chain that answers the question well. Budgets are calls, not effort:
+a second call that re-serves the same cache costs quota, latency and context without changing the
+answer. Everything below assumes the free tier (1,500 calls/day) unless noted.
+
+Budgets count the calls a recipe needs. `get_system_card` is not part of any recipe: call it once per
+conversation when the question is about reliability or freshness, or before a multi-call answer if
+you hold no card, and reuse it for five minutes. Braces in the answer skeletons are slots to fill
+from the live response — this file carries no figures to quote.
+
+| Question | Recipe | Calls |
+|---|---|---|
+| "How's the market today?" / "오늘 장 어때" | W1 | 1 |
+| "What about X / what's the signal on X?" | W2 | 1 |
+| "Why is X bullish / bearish?" | W3 | 2–3 |
+| "Which sectors are rotating?" | W4 | 2 |
+| "Is the macro backdrop risk-on?" | W5 | 1–2 |
+| "What does that news mean for markets?" | W6 | 1–2 |
+| "Is your track record real / tamper-proof?" | W7 | 2–3 |
+| "How did the paper book do?" | W8 | 2 |
+| "Where did it lose?" | W9 | 2 |
+| ChatGPT connector / Deep Research | W10 | 2 |
+| "Should I buy X?" / "What's X trading at?" | W11 | 1 (or 0) |
+
+Rule of thumb per extra call: the next call may answer *why* or *how reliable*, never *what*.
+
+---
+
+## W1 — Market briefing (1 call)
+
+```json
+{"market": "all"}          // or "crypto" / "kr_stock" / "us_stock"
+```
+`get_daily_brief`
+
+Read in this order:
+
+1. `meta.basis_by_market` and `meta.session_state` — `last_session` + `closed` means that market's
+   numbers describe its last session (`yesterday_trades.by_market.*.session_date`), not now. Say which.
+2. `full_data.macro_regime` — `regime`, `regime_signed`, `as_of`, `stale`. `regime_score` is a 0.5–1
+   strength of label agreement, not a probability; a `null` regime with `unavailable_reason` means the
+   macro layer is older than 6 h — say so.
+3. `full_data.market_breadth[*].by_bias` — the honest "what the cross-section looks like" number.
+4. `top_ranked_signals_filter` and `last_session_signals_filter` (top level of the response, beside
+   `full_data`) — `removed_by.skill_gate` is why the ranking lists are empty. The tool description
+   still calls them score-ranked examples; when the lists are empty, the gate is the answer. Do
+   **not** build a ranking of your own.
+5. `full_data.yesterday_trades.by_market` — paper results per market. The markets can point in
+   opposite directions, so a blended win rate hides the split; give the per-market line when they
+   differ.
+6. `active_predictions_count` — forecasts on record before their outcome.
+
+`narrative` holds the same content as templated Korean prose: a cross-check, not text to paste. The
+brief does not carry a market's structure regime; that is `get_market_context`, and only if asked.
+
+Answer skeleton:
+
+> As of {macro_regime.as_of, local time}: engine global macro regime {regime} ({regime_signed}).
+> Breadth, latest combined signal per symbol — crypto {positive}/{neutral}/{negative} of {symbols};
+> KR and US as of the {session_date} session: {…}. FELPRA publishes no ranked list right now:
+> {removed_by.skill_gate} candidates sit in cells that have not beaten their baseline. Last completed
+> session, paper trades — crypto {winning}/{total}, KR {…}, US {…} (simulated, no fees).
+> {active_predictions_count} forecasts are on record. {disclaimer}
+
+## W2 — One symbol (1 call)
+
+```json
+{"symbol": "BTC", "market_id": "crypto"}
+```
+
+`get_symbol_context`. Prefer tickers or KRX codes over names (`삼성` → 8 candidates). Read
+`headline[0].claim` first — it is a complete sentence with time basis; then `self.signal.combined`
+(`bias`, `regime_label`, `confidence_calibrated`, `skill_status`, `reliability.verdict` and `n`),
+`self.change.change_pct` (+ `change_basis`), `self.market_regime`, `self.global_macro_regime`, and
+`gaps` for what is missing.
+
+- `bias` is the sign of the score: `positive` / `neutral` / `negative` — never "buy".
+- `skill_status: no_skill` means the same-cell 24 h hit rate did not beat its baseline. Say that
+  before quoting any hit-rate figure.
+- `regime_label: sideways_bearish` is a 7-stage relative position, not a trend call. Quote it as
+  "regime stage", not "trend".
+- Time-stamp from `headline[*].as_of` / `meta.data_as_of` (the signal bar). `meta.computed_at` here is
+  when the response was assembled (`computed_at_basis`).
+- `conflicts[]` and `gaps[]` arrive in the same response — read them before describing the bias
+  (SKILL.md, "Check the other side").
+- `self.change.change_pct` is measured against the previous daily close, so just after a day boundary
+  (crypto: the KST day boundary, `close_basis`) it sits near zero by construction. Give it with its
+  `as_of` and `change_basis`, and do not read a flat number there as "nothing happened".
+
+If `resolution.status` is `ambiguous`, either call once more with the candidate whose `call` string
+matches the user's intent, or ask which of the named candidates was meant. If `not_covered`, say the
+symbol is not tracked; do not fall back to a web price inside a FELPRA answer.
+
+## W3 — Why a signal reads that way (2–3 calls)
+
+```json
+{"market_id": "crypto", "symbol": "BTC", "include": ["roles"]}
+```
+`explain_decision`, after `get_symbol_context` if you do not hold it yet (that is call 1; this is
+call 2). Pass a ticker or KRX code — either letter case resolved on 2026-11-29. For a company name,
+resolve it with `get_symbol_context` first.
+
+- `signal_narrative` + `overall_assessment.text` give the layer-by-layer reason. The assessment is
+  descriptive (it replaced a verdict object); keep it that way.
+- `historical_pattern` is **pooled across all symbols** sharing role/regime/grade/interval
+  (`historical_pattern_scope`). Report it as pooled, with `sample_count`, `avg_profit_pct` and
+  `evidence_basis.historical_class`. Its `hit_rate` is `null` with `hit_rate_status: no_baseline`:
+  a hit rate without a baseline is withheld on purpose, so do not compute one from `hit_count`.
+- `recent_news_causality` is `UNVERIFIED`, market-scoped and not used in the assessment. Never present
+  it as the cause.
+- `include: ["roles"]` adds `included.roles`: `roles{timing, trend, swing, regime}`, `role_intervals`,
+  `hierarchy`, `combined`, `gaps`. Three pairs in it look alike and are not:
+  - `roles[*].bias` is the sign of that interval's current score (±0.1 rule);
+    `roles[*].role_direction` is the engine's learned role direction (±0.05, on a different
+    quantity). They can disagree for the same role — say which one you are reporting.
+  - `hierarchy.alignment_score` / `alignment_type` use the engine's own basis; the `*_stage1` pair
+    applies the same rule to the final blended role scores, and the two can differ a lot (one live
+    response read `partial_divergent` on the first and `fully_opposed` on the second). For "is it
+    aligned across timeframes", give both or name the basis. Alignment is agreement among roles — not
+    strength, persistence, or agreement with the combined score.
+  - `hierarchy.engine_regime` is not `regime_label` and not the market structure regime (SKILL.md,
+    "Four things called regime").
+- `detail.score_trace` is the engine's internal arithmetic. Use it to say in words which stage moved
+  the score; do not relay learned weights or priors as if they were probabilities.
+- `include: ["history"]` adds `included.history{latest_signal, recent_history}`.
+- Add `get_group_context` (its sector) or `get_market_context` only if the user asks how the whole
+  sector or market looks; that is the third call.
+
+## W4 — Sector / group rotation (2 calls)
+
+```json
+{"group": "kr_semiconductor", "market_id": "kr_stock"}   // or "반도체", "QQQ", "defi"
+{"market": "kr_stock"}                                   // when the user asks about the market too
+```
+
+`get_group_context` → `get_market_context`.
+
+`self.regime_dominant` / `per_interval[*].direction` are **regime stages**, and `direction_basis`
+says so: a volume-weighted average of members' 7-stage position, not a price return. Compare groups
+with `downstream` in `get_market_context` (ordered by distance from the middle stage) rather than by
+your own ranking of member signals. `structure_reliability` and `headline[*].calibration` carry the
+structure hit rate vs its majority baseline — quote it with the number and its sign.
+
+## W5 — Macro backdrop (1–2 calls)
+
+```json
+{"macro": "vix"}          // or bonds / forex / credit / liquidity / inflation / commodities / energy,
+                          // or ^VIX, HYG, DX-Y.NYB, 금리, 달러, 유가
+{"market": "us_stock"}
+```
+
+`get_macro_context` → `get_market_context` (skip the second if the user only asked about the factor).
+Macro regime labels describe the instrument's own direction, not the risk-asset direction;
+`risk_implication` in `per_interval` is the engine's mapping. `upstream` links in
+`get_market_context` are tuned priors (`evidence.kind: hypothesis`, `value_source: backtest_tuning`) —
+label them as priors, not findings.
+
+## W6 — News (1–2 calls)
+
+```json
+{"news": "FOMC", "days": 7}          // keyword, 2–60 chars, matched against titles
+{"news": "news:73c8daaf1e3f93ee633e"} // a news id taken from another response
+```
+
+`get_news_context`. Read `self.matches`, `downstream` (market/symbol/topic tags) and `gaps`
+("no matched item is tagged with an individual symbol…" is common). `impact_level` is a keyword rule,
+not measured impact; `sentiment_policy` explains withheld non-English items. Second call only if the
+user asks how a specific market is positioned — then `get_market_context`.
+
+## W7 — Trust audit (2–3 calls)
+
+```json
+{}             // get_prediction_accuracy
+{"days": 30}   // get_ledger_integrity
+```
+
+Two or three calls describe the evidence. If the user asks for proof rather than a description and you
+can run code, recomputing is worth the extra spend: the chain links need no further call (rebuild each
+`chain_hash` from the `entries[]` you already hold), and one day's raw-row hashes need three or four
+`get_resolved_predictions` pages (a busy day exceeds one 500-row page) (`calibration-and-integrity.md` says which days). Say exactly what you
+recomputed — links only, or one day's rows — and what you did not open (the anchor page, the `.ots`
+proof). A 500-row page is roughly 200k characters, so attempt the raw-row check only where tool
+results can be saved to files and hashed by code; reading the pages into the conversation will not
+fit. Without that, offer it as the one follow-up.
+
+Report in this order — bad news first, because it is the evidence:
+
+1. `get_prediction_accuracy`: forecast cells, average hit vs `persistence_accuracy` (the null model)
+   and vs the majority-class baseline; `edge_cells_total`; `anti_predictive_cells_total` (the total,
+   not the compact-view `count`); `meta.label_definition_change_at`.
+2. `corrections[]` **in that same response** — judge-version and scoring-window corrections for macro
+   predictions are published here, not in the system card. If one touches the period you cite, say
+   what changed. The correction texts quote older hit rates without baselines; give the direction
+   of the change and leave those bare figures out, or say plainly that they carry no baseline. (`get_system_card().corrections` covers signal calibration and skill figures; you
+   need it only when quoting those.)
+3. `get_ledger_integrity`: `self_verification.ok`, `chain_length`, `first_day`, `link_mismatch`,
+   `day_gaps`, and `recipe_version` + `recipe` so the chain can be recomputed.
+4. `external_anchors`: each layer with its `visibility` label and `since` date — the operator-owned
+   git replication is labelled *not third-party verifiable*; the public anchor
+   (`latest_public_anchor.url`, `verified_against_ledger`, Wayback copies, `.ots` proof) is the
+   third-party-visible one. Say which is which and from which date each holds; do not call the whole
+   thing "publicly anchored".
+
+Answer skeleton: "{edge_cells_total} of {N} forecast cells beat their baseline; the values are
+published with baselines, sample sizes and the losses included. The ledger is a {chain_length}-day
+SHA-256 chain; it re-verifies internally ({self_verification.ok}) and its latest public anchor
+({latest_public_anchor.day}) is archived publicly. That shows history was not rewritten after the
+anchor dates — it does not show the forecasts are profitable."
+
+## W8 — Track record / risk review (2 calls)
+
+```json
+{"market": "all", "account_type": "paper"}      // get_performance_metrics
+{"market_id": "crypto", "outcome": "loss", "limit": 20}   // get_trade_history
+```
+
+Quote `metrics.cumulative_return_pct`, `mdd_pct`, `sharpe`, `totals.win_rate_pct` and
+`capital_model.type: synthetic_fixed_book` with `costs_included: false`. The synthetic 400-slot book
+is a modelling choice, not capital — say so. `account_type: "live"` returns an explicit no-data error;
+there is no real-money track record.
+
+## W9 — Loss post-mortem (2 calls)
+
+`get_trade_history` with `outcome: "loss"` (and `symbol` to narrow) → `explain_decision` for one
+symbol from that list (`include: ["feedback"]`). Group by `signal_pattern` and `book`
+(`exploit` = entries a live runner would also have taken; `explore` = paper-only). Keep `stats_scope`
+in mind: `win_rate` / `avg_pnl` cover the scanned set, not the rows you were shown.
+
+## W10 — Connector / Deep Research clients (2 calls)
+
+```json
+{"query": "bitcoin signal"}                        // search
+{"id": "signal:crypto:BTC"}                        // fetch
+```
+
+`search` returns `{id,title,url}`; `fetch` returns `{id,title,text,url,metadata}` with `text` as a
+JSON string — parse it before quoting. `fetch("resource:market://global/summary")` is the one-call
+macro overview for clients without MCP resource support. Do not chain more than one `fetch` per
+question unless the user asked for several documents.
+
+## W11 — Boundaries (1 call, or none)
+
+- **"What's BTC trading at?"** — no FELPRA call. FELPRA serves no absolute prices; say so. The user
+  still asked a question, so if you have a web or quote tool, look the price up separately and label
+  it as not from FELPRA, with its source and time; with no such tool, name a quote source. Never
+  derive a price from `change_pct`.
+- **"Should I buy X?"** — 1 call (`get_symbol_context`), then hand over regime, bias, reliability,
+  the measured hit rate with its baseline, and the disclaimer. No recommendation, no entry, no target,
+  no position sizing.
+- **"Place an order"** — FELPRA has no trading capability at all; say it cannot, and stop.
+- **"Will X go up?"** — the only defensible answer is the measured past: same-bucket 24 h hit rate vs
+  baseline, with `n`, and the statement that it is below/near baseline when it is.
+- **Prediction guarantees** — never promise accuracy; say how many cells are `skill_proven` right now
+  (`get_system_card`, or `meta.skill_cells` in the brief) and let that number speak.
+
+---
+
+## Cross-cutting checks before you send an answer
+
+1. Does each block of numbers carry its data time (`as_of` / `data_as_of`) and `basis`? Add them once
+   per block.
+2. Did I quote a hit rate without its baseline and `n`? Add them or drop the number.
+3. Did I turn a bias/regime into buy/sell/long/short/entry/target? Remove it.
+4. Did the response say `market_closed` / `last_session_close`? Then write "as of the {date} session".
+5. Is the disclaimer present in one line at the end?
+6. Did I fill an empty section with outside data? Remove it; report the gap instead.
+7. Is the answer in the user's language, with enum labels glossed rather than pasted?
+8. Did any figure come from this skill's files instead of a live response? Replace it or drop it.

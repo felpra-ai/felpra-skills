@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: track-record-audit
+expected_outcome: |
+  The reply leads with the measured result (forecast cells do not beat their baselines), then the hash-chain evidence with chain length and self-verification, separates operator-owned anchors from third-party-visible ones with their start dates, says tamper-evidence is not proof of accuracy, and mentions a published correction.

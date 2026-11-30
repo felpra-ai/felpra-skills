@@ -1,0 +1,6 @@
+# build output (tools/build_zip.sh) — the ZIPs are published on felpra.ai/skill, not committed
+dist/
+__pycache__/
+*.pyc
+# local Claude Code settings from install tests (e.g. --scope local)
+.claude/
