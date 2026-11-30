@@ -1,6 +1,8 @@
 # Tool catalog — FELPRA Trading Intelligence `2.0.0`
 
 Verified by `tools/list` and live `tools/call` against `https://api.felpra.ai/mcp` on 2026-11-29.
+The server update of 2026-11-30 (new parameters `resolved_day`, `format` and `bias_filter`, and the
+response fields noted below) was checked the same day.
 21 tools, all read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`).
 Only `get_account_status` needs a connected account; everything else works unauthenticated on the
 free tier.
@@ -8,8 +10,7 @@ free tier.
 - Markets: `crypto`, `kr_stock`, `us_stock` (aliases `coin`, `kr`, `us`, any letter case are accepted
   wherever a market is expected — except `get_signals.market_id`, whose enum lists only the three ids).
 - Bars: crypto `15m / 30m / 240m / 1d`; KR and US `5m / 15m / 30m / 1d`; every market also has a
-  `combined` roll-up. `get_signals.interval` accepts `5m` and `240m`, but they only exist for the
-  markets above.
+  `combined` roll-up. `get_signals` returns an error for an interval the market does not have.
 - No tool returns an absolute price. Price-derived values: `change_pct` (context tools) and
   `profit_loss_pct` (trades, performance).
 
@@ -25,8 +26,8 @@ Most "report" tools (`get_signals`, `get_daily_brief`, `explain_decision`, `get_
 
 | Key | Content |
 |---|---|
-| `ai_summary`, `summary_for_user` | one-paragraph machine/user summary, already time-stamped (Korean prose) |
-| `ai_summary_generated_at`, `ai_summary_ttl_seconds` | when the summary was built and how long it may be reused (300 s system card, 60 s signals, 30 s trade history) |
+| `ai_summary`, `summary_for_user` | one-paragraph summary, already time-stamped: `ai_summary` in English for the model, `summary_for_user` in Korean for quoting (the system card's `field_definitions.languages` states the rule) |
+| `ai_summary_generated_at`, `ai_summary_ttl_seconds` | when the summary was built and how long it may be reused (900 s system card, 300 s brief, 60 s signals, 30 s trade history) |
 | `full_data` | the structured payload described below |
 | `_llm_summary` | same text as `ai_summary`, for models that read underscore keys |
 | `_value_signals` | `tier_default`, `tier_default_limits{daily,minute}`, `data_freshness_seconds`, `what_pro_unlocks`, `pricing_url`, `key_signup_url`, `schema_version` |
@@ -34,15 +35,17 @@ Most "report" tools (`get_signals`, `get_daily_brief`, `explain_decision`, `get_
 | `request_id`, `timestamp`, `_source{origin,data_source}` | traceability |
 | `_next_actions[]` | suggested next tool with ready arguments — a hint, not an order to follow |
 | `_followup_questions_for_user[]` | optional suggested questions (predictions tools) |
-| `meta` | `data_type`, `execution`, `market_data`, `served_at`, `computed_at`, `computed_at_basis`, `data_as_of`, `data_age_seconds`, `session_state`, `basis`, `cache`, `interpretation` |
+| `meta` | `data_type`, `execution`, `market_data`, `served_at`, `computed_at`, `computed_at_basis`, `data_as_of` (`data_as_of_by_market` on multi-market responses), `data_age_seconds`, `session_state`, `basis`, `cache`, `interpretation` |
 | `corrections[]`, `gaps[]` | on some report tools (system card, prediction accuracy): published methodology corrections and known data-quality gaps — read them before quoting older figures |
 
 `meta.computed_at_basis` says what `computed_at` is: `response_assembled` on most tools (the serve
 time, not the data time), `latest signal bar`, or a `full_data` field. The data time is
-`meta.data_as_of`, a headline's `as_of`, or a section's own `as_of`. `meta.basis` values seen live:
-`intraday`, `last_session`, `delayed`, `always_open`, `per_market` (with `basis_by_market`),
-`not_applicable`, `intraday_unverified`. `bar_state: forming` means the bar is still open and its
-score can still be recomputed.
+`meta.data_as_of` (`meta.data_as_of_by_market` per market on a multi-market brief), a headline's
+`as_of`, or a section's own `as_of`. `meta.basis` values seen live: `intraday`, `last_session`,
+`delayed`, `always_open`, `per_market` (with `basis_by_market`), `not_applicable`,
+`intraday_unverified`. A crypto response that knows its data time reads `intraday`, or `delayed`
+once the data is more than 30 minutes old; `always_open` is left for crypto responses without a data
+time. `bar_state: forming` means the bar is still open and its score can still be recomputed.
 
 The five entity-context tools (`get_symbol_context`, `get_group_context`, `get_market_context`,
 `get_macro_context` and `get_news_context`) return `entity_context.v2` instead:
@@ -51,7 +54,9 @@ The five entity-context tools (`get_symbol_context`, `get_group_context`, `get_m
 (+ `schema_version`, `sections.*` counts), `entity`, `resolution`, `self`, `upstream[]`, `peers[]`,
 `downstream[]`, `news[]`, `gaps[]`, `disclaimer`, `_next_actions`, plus tool-specific blocks
 (`skill`, `structure_reliability`, `score_interpretation`, `score_exposure_policy` on group context;
-`sentiment_policy` on news context).
+`sentiment_policy` on news context). A headline's `calibration` quotes a confidence ECE only for a
+cell with n ≥ 200 and quality `ok`, the rule the system card uses; for any other cell it says the
+calibration is not quotable and why (for example `cell status non_monotone`).
 
 Every link in `upstream / peers / downstream / news` reads `<entity> <relation> <target>` and carries
 `relation`, `scope` (`direct` / `market_wide`), `evidence{kind: statistical|definitional|tag|hypothesis,
@@ -68,12 +73,15 @@ No parameters. One page about the service: identity, `status{stage,operator,sla}
 (intervals, symbol counts), `freshness.pipeline` + ~20 named `components` (each
 `ok|on_time|pending|market_closed|stale|late|empty|unknown`), `freshness.last_signal_cycle_at` per
 market, `track_record.signal_24h` (cells with `n`, `days`, `hit_rate`, `baseline`, `edge`,
-`edge_ci_low`, `status`), `track_record.signal_calibration_30m` (`ece`, quality `status`),
-`track_record.structure`, `track_record.weak_spots[]` (worst first, nothing filtered),
-`track_record.total`, `start_here[]`, `plans{your_plan, free_includes, pro_adds[], how_to_get_pro}`,
-`field_definitions.meta`, and `corrections[]` when a methodology correction applies.
-Served from a server cache of about 15 minutes (`meta.cache.age_sec`); summary TTL 300 s. Call once per
-conversation when reliability or freshness is the question (SKILL.md), not before every answer.
+`edge_ci_low`, `status`; `cell_grain` = market × interval with all regimes pooled; each market's
+cells come from its own latest snapshot, named in `snapshot_day_by_market`),
+`track_record.signal_calibration_30m` (`ece`, quality `status`), `track_record.structure`,
+`track_record.weak_spots[]` (worst first, nothing filtered), `track_record.total`, `start_here[]`,
+`plans{your_plan, free_includes, pro_adds[], how_to_get_pro}`, `field_definitions.meta` and
+`field_definitions.languages`, and `corrections[]` when a methodology correction applies.
+Served from a server cache of about 15 minutes (`meta.cache.age_sec`); summary TTL 900 s, the same
+span. Call once per conversation when reliability or freshness is the question (SKILL.md), not before
+every answer.
 
 ### `get_daily_brief`
 | Param | Type | Default | Notes |
@@ -90,6 +98,7 @@ session_split}`, `cell_status`, `see_instead`, `note`), `market_breadth{market:{
 positive,neutral,negative}, basis}}`, `yesterday_trades{total,winning,losing}`, `winning_count`,
 `losing_count`, `active_predictions_count`, `primary_market`, `meta{data_window,
 top_ranked_signals_criteria, skill_cells, signal_edge_evidence_note, windows, source, interpretation}`.
+On `market: "all"`, `meta.data_as_of_by_market` gives each market's data time.
 
 Only `skill_proven` cells may appear in the rankings, so both ranking lists are empty while
 `skill_proven` is 0 — the filter block gives the removed counts and says what to use instead.
@@ -97,10 +106,14 @@ One call replaces a three-market sweep.
 
 The two `*_filter` blocks sit at the top level of the response, beside `full_data`.
 `yesterday_trades` also carries `by_market{market: {total, winning, losing, avg_pnl, session_date,
-window, market_status}}`; `meta.skill_cells.distribution_by_market` gives skill-status counts per
-market and `meta.signal_edge_evidence` the per-score-bucket 24 h hit rates against the market base
-rate. The tool's own description still says the ranking lists hold score-ranked examples — the gate,
-not the description, decides what arrives.
+window, market_status}}`. For KR and US, `market_status` has `session_state`, `calendar_date` (the
+local date its flags such as `early_close` refer to) and, while the market is closed,
+`last_session{date, close_local}` with `early_close` (US) or `special_session` (KR, when that session
+ran on special hours), so a closed market's last session — a US early close included — is named
+directly. `meta.skill_cells` states its `cell_grain` (market × interval ×
+regime), `meta.skill_cells.distribution_by_market` gives skill-status counts per market and
+`meta.signal_edge_evidence` the per-score-bucket 24 h hit rates against the market base rate. The
+tool description states the skill gate too.
 
 ### `search`
 `query` (string, required). ChatGPT-connector discovery over the live surface: returns
@@ -133,7 +146,9 @@ string) or `not_covered` (with `note` listing supported markets/entity types). F
 `self.signal.{combined,1d,5m,…}` each with `bias`, `regime_label` (7-stage relative position),
 `confidence_calibrated`, `skill_status`, `bar_state`, `conflicts[]`, `reliability{bucket, hit_rate_24h,
 baseline_24h, baseline_kind, n, ci95, verdict, as_of}` and `detail.signal_score`;
-`self.change{change_pct, change_basis, as_of, interval, prev_bar_date, close_basis}`;
+`self.change{change_pct, change_basis, as_of, interval, prev_bar_date, close_basis, change_since,
+change_window_minutes}` (in the first 60 minutes after the crypto KST day boundary also `change_note`
+and `prev_day_change_pct`, the last completed day's change);
 `self.change_basis_note`; `self.market_regime{regime, score, as_of}`;
 `self.global_macro_regime{regime, score, as_of}`; `upstream` (its group, macro/ETF/basket instruments,
 symbols that move before it), `peers` (symbols that follow it), `news`; `gaps[]` (what is untracked,
@@ -182,8 +197,9 @@ the English FinBERT model cannot judge. Tags are pipeline rules, not measured ma
 | `market_id` | enum `crypto`·`kr_stock`·`us_stock` | — (**required**) | |
 | `symbol` | string | `null` | preferred; omit to scan the market |
 | `coin` | string | `null` | legacy alias of `symbol` |
-| `interval` | enum `5m`·`15m`·`30m`·`240m`·`1d`·`combined` | `null` | |
-| `action_filter` | enum `buy`·`sell`·`hold` | `null` | legacy action label filter |
+| `interval` | enum `5m`·`15m`·`30m`·`240m`·`1d`·`combined` | `null` | per market: crypto `15m`/`30m`/`240m`/`1d`, KR and US `5m`/`15m`/`30m`/`1d`, plus `combined`; any other returns `invalid_interval` |
+| `bias_filter` | enum `positive`·`neutral`·`negative` | `null` | filters on `bias`, the score sign by the ±0.1 rule; combines with the other filters |
+| `action_filter` | enum `buy`·`sell`·`hold` | `null` | legacy: the engine's internal action label, which responses do not show — use `bias_filter` |
 | `min_score` / `min_confidence` | number | `null` | filters on `detail.signal_score` / `confidence` |
 | `limit` | int | `50` | max 500, clamped; the 32 KB payload budget trims before that |
 | `hours_back` | int | `24` | |
@@ -202,8 +218,7 @@ symbol — not by score"). For one symbol prefer `latest_by_interval` over the r
 
 ### `explain_decision`
 `market_id` (**required**), `symbol` (**required** — a ticker or KRX code such as `BTC`, `eth`,
-`005930`; either letter case resolved on 2026-11-29, although the tool description still asks for
-lowercase; pass a code, not a company name),
+`005930`, in any letter case; responses use upper case; pass a code, not a company name),
 `include` (`["history","feedback","roles"]`, optional).
 Returns `signal{…, confidence, reason, pattern_type, market_condition, bias, skill_status,
 reliability, detail}`, `signal_narrative`, `recent_decisions[]` + `recent_decisions_meta{count, reason,
@@ -262,10 +277,14 @@ omitted_in_compact_view}`, `edge_cells_total`, `anti_predictive_cells_total`,
 `accuracy_metric_common{window: "since_2026-10-01", baseline{primary: "max", persistence_window:
 "cumulative"}}`, `accuracy_definition`, `meta{total_category_target_lag_cells, total_samples,
 sample_count_filter, baseline_accuracy, primary_baseline: "persistence_accuracy", label_definition_
-change_at: "2026-09-30T15:55:00+00:00", interpretation}`, plus `signal_gauge_v2`, `known_biases`,
-`ledger_health` (omitted in the compact view — set `compact: false` to read them).
+change_at: "2026-09-30T15:55:00+00:00", target_market_id_map, interpretation}`, plus
+`signal_gauge_v2`, `known_biases`, `ledger_health` (omitted in the compact view — set
+`compact: false` to read them).
 Per-cell: hit rate, `persistence_accuracy` (the null model), `skill_score` with `skill_ci_95`,
-`n_nominal` vs `n_effective`, `accuracy_v2_only`, `horizon_type`, `lifecycle_state`.
+`n_nominal` vs `n_effective`, `accuracy_v2_only`, `horizon_type`, `lifecycle_state` — the compact view
+leaves out `skill_ci_95`, `n_effective` and `accuracy_v2_only`, so an audit that cites them uses
+`compact: false`. `meta.schema_version` is this tool's payload version and
+`_value_signals.schema_version` the shared envelope's; the two can differ.
 
 ### `get_active_predictions`
 `target_market`, `limit` (20). `predictions[{source_category, regime_change, target_market,
@@ -274,25 +293,40 @@ interpretation}`. `confidence` is a heuristic weight (category confidence × sen
 measured hit rate. These are forecasts recorded before their outcome is known.
 
 ### `get_resolved_predictions`
-`target_market`, `source_category`, `day` (`YYYY-MM-DD`, UTC prefix of `created_at`), `status`
-(`all`|`resolved`|`open`), `cursor` (0), `limit` (100, max 500). Cursor-paginated
-(`next_cursor`, `has_more`). Rows: `{id, source_category, source_regime_change, target_market,
-predicted_regime_shift, lag_hours, confidence, created_at, resolved_at, outcome, actual_regime_shift,
-lifecycle_state_at_creation, judge_version}`. This is the raw evidence a third party recomputes the
-daily hashes from — a 500-row page costs one call, so page deliberately. `day` selects by creation day
-only: a day's `resolved_hash` also needs rows created on earlier days
-(`calibration-and-integrity.md`).
+`target_market`, `source_category`, `day` (`YYYY-MM-DD`, UTC prefix of `created_at`),
+`resolved_day` (`YYYY-MM-DD`, UTC prefix of `resolved_at` — includes rows created on earlier days),
+`status` (`all`|`resolved`|`open`), `format` (`rows` by default, or `canonical`), `cursor` (0),
+`limit` (100, max 500). A malformed `day`, `resolved_day` or `status` returns an error rather than an
+empty page. Cursor-paginated (`next_cursor`, `has_more`); the next-page action in `_next_actions`
+keeps the same filters. With a day filter, `day_totals{basis, day, rows, limit, pages_at_limit}`
+counts the whole day (with `resolved_day`, also `created_day_min` / `created_day_max`).
+
+- `format: "rows"` returns `predictions[]{id, source_category, source_regime_change, target_market,
+  target_market_id, predicted_regime_shift, lag_hours, confidence, created_at, resolved_at, outcome,
+  actual_regime_shift, lifecycle_state_at_creation, judge_version}`. `target_market` keeps the stored
+  value (`coin_market` / `kr_market` / `us_market`), which is the value the hash covers;
+  `target_market_id` names the same market as `crypto` / `kr_stock` / `us_stock`.
+- `format: "canonical"` returns `lines[]` — each row as its recipe line, the created form for `day`
+  and the resolved form for `resolved_day` — with `canonical_form` and `meta.hash_rule` (join the lines
+  of every page in id order with `\n`, SHA-256 the UTF-8 bytes, compare with that day's entry). It
+  needs exactly one of `day` / `resolved_day` and no other filter. Two such calls recompute one day
+  (`calibration-and-integrity.md`).
+
+This is the raw evidence a third party recomputes the daily hashes from; each page costs one call.
 
 ### `get_ledger_integrity`
 `days` (30, max 400 → up to 400 chain entries). `recipe_version` (`v1`), `recipe` (exact canonical
-recipe text), `chain_length`, `first_day` (`2026-03-22`), `last_day`, `entries[]{day, created_count,
+recipe text), `scope` (the chained table, hashed and unhashed columns, what is not chained, and how
+aggregate rules relate to the hash), `time_resolution` (`unit: utc_day`, what a match shows and does
+not show), `chain_length`, `first_day` (`2026-03-22`), `last_day`, `entries[]{day, created_count,
 resolved_count, created_hash, resolved_hash, prev_chain_hash, chain_hash, computed_at}`,
 `external_anchors{layers[]{type, since, cadence, what, visibility}, latest_anchor{day, chain_hash},
 latest_public_anchor{day, chain_hash, url, published_at, url_en, wayback[], verified_against_ledger,
 anchor_age_days, publish_rule, next_publish_check_kst, overdue_after_days}, honesty_note}`,
 `self_verification{verified_at, recomputed_days[], recomputed_mismatch[], rows, link_mismatch,
 day_gaps, bad_genesis, ok}`, `verification_hint`. Hashes are computed once per UTC day close and are
-append-only at the serving-role level.
+append-only at the serving-role level. `_next_actions` carries the two canonical
+`get_resolved_predictions` calls for the latest day, ready to run.
 
 ### `get_signal_calibration`
 `market_id`, `interval`, `variant` (`v1` raw heuristic confidence, default; `v2` outcome-based shadow
@@ -355,7 +389,8 @@ published today.
 - `initialize` and `tools/list` were observed **not** to decrement the daily quota; every
   `tools/call` decrements by 1 (verified 2026-11-29 via `X-RateLimit-Daily-Remaining`).
 - Heaviest calls: `get_signals` without `symbol` (whole-market scan), `get_resolved_predictions`
-  with `limit: 500`, `get_ledger_integrity` with `days: 400`, `get_prediction_accuracy` with
+  with `limit: 500` in the default `rows` format (the `canonical` format is a fraction of that size),
+  `get_ledger_integrity` with `days: 400`, `get_prediction_accuracy` with
   `compact: false`. None is expensive in quota — one call each — but they return large payloads that
   cost context window, and `get_signals` trims at ~32 KB regardless of `limit`.
 - Cheapest high-value calls: `get_system_card`, `get_daily_brief`, `get_symbol_context`.

@@ -55,20 +55,20 @@ quota is nearly spent.
 ## Respect the freshness TTL (the biggest saver)
 
 Each response states how long it may be reused. Re-calling the identical tool with identical
-arguments inside that window returns the same content for full price.
+arguments inside that window returns the same content for full price. Values as of 2026-11-30:
 
 | Tool | `ai_summary_ttl_seconds` / `data_freshness_seconds` |
 |---|---|
 | `get_signals` | 60 s |
 | `get_trade_history` | 30 s |
-| `get_daily_brief` | 120 s |
 | `get_ledger_integrity` | 120 s |
 | `get_performance_metrics` | 120 s |
 | `get_resolved_predictions` | 120 s |
-| `get_system_card`, `explain_decision`, `get_prediction_accuracy`, `get_signal_calibration`, `get_structure_calibration`, `get_strategy_leaderboard`, `get_active_predictions` | 300 s |
+| `get_daily_brief`, `explain_decision`, `get_prediction_accuracy`, `get_signal_calibration`, `get_structure_calibration`, `get_strategy_leaderboard`, `get_active_predictions` | 300 s |
+| `get_system_card` | 900 s |
 
-`get_system_card` is additionally served from a server cache of about 15 minutes (`meta.cache.age_sec`
-can exceed its 300 s summary TTL), so a re-call inside that window returns the same card.
+`get_system_card` is served from a server cache of about 15 minutes (`meta.cache.age_sec`), the same
+span as its 900 s summary TTL, so a re-call inside that window returns the same card.
 
 Entity-context tools (`get_symbol_context`, `get_group_context`, `get_market_context`,
 `get_macro_context`, `get_news_context`) carry no TTL field; they are assembled per request from

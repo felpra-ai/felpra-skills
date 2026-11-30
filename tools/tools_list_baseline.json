@@ -370,9 +370,25 @@
           ],
           "enum": []
         },
+        "format": {
+          "type": [
+            "string"
+          ],
+          "enum": [
+            "canonical",
+            "rows"
+          ]
+        },
         "limit": {
           "type": [
             "integer"
+          ],
+          "enum": []
+        },
+        "resolved_day": {
+          "type": [
+            "null",
+            "string"
           ],
           "enum": []
         },
@@ -445,6 +461,17 @@
             "buy",
             "hold",
             "sell"
+          ]
+        },
+        "bias_filter": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "enum": [
+            "negative",
+            "neutral",
+            "positive"
           ]
         },
         "coin": {

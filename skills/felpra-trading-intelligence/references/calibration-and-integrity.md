@@ -183,17 +183,20 @@ OpenTimestamps 2026-08-18. Never compress that into "publicly anchored since inc
 
 1. Take today's head: `latest_anchor{day, chain_hash}` (or any entry's `chain_hash`) and archive it
    outside FELPRA (a note, a repo commit, a Wayback save).
-2. `created_hash` for day D: fetch `get_resolved_predictions(day: "D", limit: 500)`, following
-   `next_cursor` until `has_more` is false. The row count must equal that entry's `created_count`.
-3. `resolved_hash` for day D needs the rows **resolved** on D, and the `day` parameter filters on
-   `created_at`. Rows resolved on D were created on D or on earlier days (back to the longest
-   `lag_hours`), so fetch those days too and keep the rows whose `resolved_at` starts with D; the
-   count must equal `resolved_count`. If it does not, you are missing days — say the recomputation is
-   incomplete, not that the ledger failed. (In one independent run on 2026-11-29, a day's resolved
-   rows were spread over that day and the two days before it: three pages in all.)
-4. Rebuild both hashes with the recipe, then `chain_hash`, and compare. A mismatch on a complete row
-   set shows post-hoc edits; each entry commits to the previous one, so one archived hash anchors all
-   earlier history.
+2. Fetch day D's two row sets as recipe lines: `get_resolved_predictions(day: "D", format:
+   "canonical", limit: 500)` for the rows created on D, and `get_resolved_predictions(resolved_day:
+   "D", format: "canonical", limit: 500)` for the rows resolved on D, which include rows created on
+   earlier days. `get_ledger_integrity()._next_actions` carries both calls for the latest day. Follow
+   `next_cursor` while `has_more` is true; only a day above 500 rows needs a second page. The two
+   calls' `day_totals.rows` must equal the entry's `created_count` and `resolved_count` respectively.
+3. Join each set's `lines` in id order with `\n`, take SHA-256 of the UTF-8 bytes (`meta.hash_rule`)
+   and compare with `created_hash` and `resolved_hash`. The lines come from the function the server
+   hashes with, so number formatting cannot drift. If a count does not match, say the recomputation
+   is incomplete, not that the ledger failed. (2026-11-29: 360 and 355 lines, one page each, about
+   38k and 25k characters; all three hashes matched.)
+4. Rebuild `chain_hash` from the two hashes, the counts and the entry's `prev_chain_hash` with the
+   recipe, and compare. A mismatch on a complete row set shows post-hoc edits; each entry commits to
+   the previous one, so one archived hash anchors all earlier history.
 5. For a first-time visit, compare against `latest_public_anchor` (plus its `wayback` copy and the
    `.ots` proof) instead of your own archive. Wayback copies may be filed under an earlier hostname
    of the same blog; the `chain_hash` inside the page is what you compare.
@@ -202,14 +205,16 @@ OpenTimestamps 2026-08-18. Never compress that into "publicly anchored since inc
 
 Say these when someone asks whether the record can be trusted; leaving them out overstates the proof.
 
-- **Scope.** The recipe hashes macro regime prediction rows. Nothing in the response says the signal
-  or structure judgment ledgers are chained, so their hit rates rest on the operator's reporting.
-- **Granularity.** One hash per UTC day, computed after the day closes. It shows a day was not changed
-  afterwards; it does not show that a prediction was written before its outcome within the same day,
-  and it cannot show predictions that were never recorded.
+- **Scope.** The response's `scope` says it: the chain covers the macro regime prediction table only
+  (`scope.chained_table`), and `scope.not_chained` lists the signal judgment ledger, the structure
+  ledger and the paper trades. Their hit rates rest on the operator's reporting.
+- **Granularity.** One hash per UTC day, computed after the day closes (`time_resolution`). It shows a
+  day was not changed afterwards; it does not show the order of creation and resolution within the
+  same day, and it cannot show predictions that were never recorded.
 - **Aggregation.** Which rows count toward the public hit rates (not-testable rows, placeholder rows,
-  judge versions) is the operator's published rule, described in `corrections[]`. The rows are hashed;
-  the choice of which rows to count is not.
+  judge versions) is the operator's published rule, described in `corrections[]`; `scope.aggregate_rules`
+  notes that those rules read columns outside the hash. The rows are hashed; the choice of which rows
+  to count is not.
 - **Reach of the anchors.** Each external layer holds only from its own `since` date.
 
 ## Corrections, versions, and what not to hide

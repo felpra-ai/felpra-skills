@@ -36,16 +36,18 @@ Rule of thumb per extra call: the next call may answer *why* or *how reliable*, 
 
 Read in this order:
 
-1. `meta.basis_by_market` and `meta.session_state` — `last_session` + `closed` means that market's
-   numbers describe its last session (`yesterday_trades.by_market.*.session_date`), not now. Say which.
+1. `meta.basis_by_market`, `meta.data_as_of_by_market` and `meta.session_state` — `last_session` +
+   `closed` means that market's numbers describe its last session
+   (`yesterday_trades.by_market.*.session_date`, and `market_status.last_session` with its local close
+   time and any early close), not now. Say which, with that market's data time.
 2. `full_data.macro_regime` — `regime`, `regime_signed`, `as_of`, `stale`. `regime_score` is a 0.5–1
    strength of label agreement, not a probability; a `null` regime with `unavailable_reason` means the
    macro layer is older than 6 h — say so.
 3. `full_data.market_breadth[*].by_bias` — the honest "what the cross-section looks like" number.
 4. `top_ranked_signals_filter` and `last_session_signals_filter` (top level of the response, beside
    `full_data`) — `removed_by.skill_gate` is why the ranking lists are empty. The tool description
-   still calls them score-ranked examples; when the lists are empty, the gate is the answer. Do
-   **not** build a ranking of your own.
+   states the gate as well; when the lists are empty, the gate is the answer. Do **not** build a
+   ranking of your own.
 5. `full_data.yesterday_trades.by_market` — paper results per market. The markets can point in
    opposite directions, so a blended win rate hides the split; give the per-market line when they
    differ.
@@ -85,8 +87,11 @@ Answer skeleton:
 - `conflicts[]` and `gaps[]` arrive in the same response — read them before describing the bias
   (SKILL.md, "Check the other side").
 - `self.change.change_pct` is measured against the previous daily close, so just after a day boundary
-  (crypto: the KST day boundary, `close_basis`) it sits near zero by construction. Give it with its
-  `as_of` and `change_basis`, and do not read a flat number there as "nothing happened".
+  (crypto: the KST day boundary, `close_basis`) it sits near zero by construction.
+  `change_window_minutes` says how many minutes it covers. In the first hour after the crypto
+  boundary the response adds `change_note` and `prev_day_change_pct`, the last completed day's change:
+  give that figure under its own label rather than a near-zero one. Always give the change with its
+  `as_of` and `change_basis`, and do not read a flat number as "nothing happened".
 
 If `resolution.status` is `ambiguous`, either call once more with the candidate whose `call` string
 matches the user's intent, or ask which of the named candidates was meant. If `not_covered`, say the
@@ -98,7 +103,7 @@ symbol is not tracked; do not fall back to a web price inside a FELPRA answer.
 {"market_id": "crypto", "symbol": "BTC", "include": ["roles"]}
 ```
 `explain_decision`, after `get_symbol_context` if you do not hold it yet (that is call 1; this is
-call 2). Pass a ticker or KRX code — either letter case resolved on 2026-11-29. For a company name,
+call 2). Pass a ticker or KRX code in any letter case; responses use upper case. For a company name,
 resolve it with `get_symbol_context` first.
 
 - `signal_narrative` + `overall_assessment.text` give the layer-by-layer reason. The assessment is
@@ -177,12 +182,13 @@ user asks how a specific market is positioned — then `get_market_context`.
 
 Two or three calls describe the evidence. If the user asks for proof rather than a description and you
 can run code, recomputing is worth the extra spend: the chain links need no further call (rebuild each
-`chain_hash` from the `entries[]` you already hold), and one day's raw-row hashes need three or four
-`get_resolved_predictions` pages (a busy day exceeds one 500-row page) (`calibration-and-integrity.md` says which days). Say exactly what you
-recomputed — links only, or one day's rows — and what you did not open (the anchor page, the `.ots`
-proof). A 500-row page is roughly 200k characters, so attempt the raw-row check only where tool
-results can be saved to files and hashed by code; reading the pages into the conversation will not
-fit. Without that, offer it as the one follow-up.
+`chain_hash` from the `entries[]` you already hold), and one day's row hashes need two
+`get_resolved_predictions` calls with `format: "canonical"` — one with `day`, one with
+`resolved_day`. The `get_ledger_integrity` response carries both in `_next_actions` for the latest
+day; a day above 500 rows needs one more page (`calibration-and-integrity.md`, steps 2–4). Say exactly
+what you recomputed — links only, or one day's rows — and what you did not open (the anchor page, the
+`.ots` proof). Hash the `lines` with code that reads the tool result as returned; retyping hundreds of
+lines will not reproduce the bytes. Without code execution, offer the check as the one follow-up.
 
 Report in this order — bad news first, because it is the evidence:
 
@@ -195,7 +201,8 @@ Report in this order — bad news first, because it is the evidence:
    of the change and leave those bare figures out, or say plainly that they carry no baseline. (`get_system_card().corrections` covers signal calibration and skill figures; you
    need it only when quoting those.)
 3. `get_ledger_integrity`: `self_verification.ok`, `chain_length`, `first_day`, `link_mismatch`,
-   `day_gaps`, and `recipe_version` + `recipe` so the chain can be recomputed.
+   `day_gaps`, `recipe_version` + `recipe` so the chain can be recomputed, and `scope.not_chained` for
+   what the chain does not cover.
 4. `external_anchors`: each layer with its `visibility` label and `since` date — the operator-owned
    git replication is labelled *not third-party verifiable*; the public anchor
    (`latest_public_anchor.url`, `verified_against_ledger`, Wayback copies, `.ots` proof) is the
