@@ -1,10 +1,14 @@
-# FELPRA Trading Intelligence for Claude
+# FELPRA Trading Intelligence — agent skill and MCP connector
 
-This repository is a Claude plugin with two parts:
+This repository holds two parts that work together:
 
-- the **FELPRA MCP connector** at `https://api.felpra.ai/mcp`, a read-only remote server, and
-- the **`felpra-trading-intelligence` skill**, which tells Claude when to call FELPRA, which tool to
-  call, and how to quote the results honestly.
+- the **`felpra-trading-intelligence` skill**, written in the open
+  [Agent Skills](https://agentskills.io/specification) format (a folder with a `SKILL.md`). It tells
+  an AI agent when to call FELPRA, which tool to call, and how to quote the results honestly. Any
+  agent that supports skills can use it.
+- the **FELPRA MCP connector** at `https://api.felpra.ai/mcp`, a read-only remote server.
+
+For Claude, the repository is also a plugin that installs both at once.
 
 FELPRA is a public beta service run by an individual. It gives context, not conclusions.
 
@@ -16,7 +20,7 @@ FELPRA covers crypto, Korean stocks, US stocks and eight macro categories. It pr
 - its own measured track record: past hit rates with their baselines and sample sizes,
   calibration, and a daily hash chain over its macro regime predictions that anyone can recompute.
 
-With the skill, Claude:
+With the skill, the agent:
 
 - makes the fewest FELPRA calls the question needs;
 - quotes a hit rate only together with its baseline and sample size;
@@ -39,13 +43,13 @@ After installing, ask in your own words, for example:
 
 ## What data is sent, and where
 
-- To answer, Claude calls FELPRA tools with the symbols, markets and keywords from your question.
-  Those calls go to `https://api.felpra.ai/mcp`. The plugin contacts no other service.
+- To answer, the agent calls FELPRA tools with the symbols, markets and keywords from your question.
+  Those calls go to `https://api.felpra.ai/mcp`. The skill and the plugin contact no other service.
 - The free tier needs no account or key. It allows 1,500 calls per day per IP address and 60 per
   minute.
 - Some tools take an optional `question` text that FELPRA uses only for service analytics. The skill
   does not put personal information in it.
-- FELPRA does not serve prices. When you ask for a price, the skill has Claude use the web or
+- FELPRA does not serve prices. When you ask for a price, the skill has the agent use the web or
   market-data tools you already have, so that part of the question goes wherever those tools send it.
 - Privacy policy: <https://felpra.ai/privacy> · Terms: <https://felpra.ai/terms> ·
   Contact: contact@felpra.ai
@@ -53,6 +57,19 @@ After installing, ask in your own words, for example:
 FELPRA is a public beta with no SLA.
 
 ## Install
+
+### Any agent that supports skills
+
+1. **Connect the server.** Add `https://api.felpra.ai/mcp` to your agent as a remote MCP server
+   (Streamable HTTP). The free tier needs no key. If your agent only starts local MCP commands,
+   bridge the URL as [connect.md](skills/felpra-trading-intelligence/references/connect.md) shows.
+2. **Add the skill.** Download `felpra-trading-intelligence.zip` from <https://felpra.ai/skill> and
+   unzip it where your agent loads skills, keeping the `felpra-trading-intelligence/` folder with its
+   `SKILL.md`, or copy `skills/felpra-trading-intelligence/` from this repository.
+3. **Ask** "오늘 장 어때?" ("How's the market today?"). The skill decides which FELPRA tool to call.
+
+Where your agent keeps skills is in its own documentation. An agent that supports only MCP can use
+the connector without the skill.
 
 ### Claude (web, desktop, mobile)
 
@@ -89,17 +106,11 @@ To update later, run `claude plugin update felpra@felpra`.
 In **Customize > Plugins**, choose **Add > Add marketplace** and enter
 `https://github.com/felpra-ai/felpra-skills`. Then install **felpra** from that marketplace.
 
-### Other clients
-
-The skill uses the open [Agent Skills](https://agentskills.io/specification) format: a folder with a
-`SKILL.md`. Clients that support the format can use `skills/felpra-trading-intelligence/` as it is.
-Clients that support only MCP can connect `https://api.felpra.ai/mcp` without the skill.
-
 ## Troubleshooting
 
-- **Claude answers without calling FELPRA.** Check that the FELPRA connector is enabled for the
-  conversation and, in the Claude apps, that the skill is turned on. Then ask about a market, a
-  symbol or FELPRA's track record.
+- **The agent answers without calling FELPRA.** Check that the FELPRA connector is enabled for the
+  conversation and that the skill is loaded (in the Claude apps, turned on). Then ask about a
+  market, a symbol or FELPRA's track record.
 - **A FELPRA connect screen appears.** Choose **Connect free**. It needs no account, email or API
   key. Only the `get_account_status` tool needs this step; the other tools work without it.
 - **A rate-limit error.** The free tier allows 1,500 calls per day per IP address and 60 per minute.
@@ -126,7 +137,8 @@ tools/                            build, drift-check and site scripts (see below
 
 ## For maintainers
 
-Build the skill ZIP that claude.ai users upload (Python 3.8 or later, standard library only):
+Build the skill ZIP that people download for claude.ai or another agent (Python 3.8 or later,
+standard library only):
 
 ```bash
 sh tools/build_zip.sh
