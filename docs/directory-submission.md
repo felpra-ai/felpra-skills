@@ -186,14 +186,14 @@ disclaimer and the fields `is_investment_advice=false` and
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |
 | How new versions arrive | Draft | *GitHub push webhook* (the default). The directory also checks on a schedule. |
-| Auto-publish | Draft | Leave off. An Anthropic reviewer publishes the first version in any case. |
+| Auto-publish | Draft | Leave off. Under the default publish setting, an Anthropic reviewer publishes each version after you select **Publish**. |
 
 ### Data handling answers
 
 | Question | Answer |
 |---|---|
 | Does the plugin read or store personal data? | No. The plugin is a skill (instructions for Claude) and a reference to one remote MCP server. It reads no files, memory or chat history and stores nothing on the user's device. The server it calls receives each request's IP address and user-agent, which the [privacy policy](https://felpra.ai/privacy) covers. |
-| Does it send data to services other than its declared connectors? | No. Its only network destination is the declared server, `https://api.felpra.ai/mcp`. The server receives the tool arguments Claude sends: symbols, markets, keywords, limits and, on five tools, an optional short question text whose text is not kept. FELPRA does not serve prices, so for a price question the skill tells Claude to use the web or market-data tools the user already has. Those requests go wherever those tools send them, not through this plugin. |
+| Does it send data to services other than its declared connectors? | No. Its only network destination is the declared server, `https://api.felpra.ai/mcp`. The server receives the tool arguments Claude sends: symbols, markets, keywords, limits and, on five tools, an optional short question whose text is not kept. FELPRA does not serve prices, so for a price question the skill tells Claude to use the web or market-data tools the user already has. Those requests go wherever those tools send them, not through this plugin. |
 | How long does it keep data? | The plugin keeps nothing. The server keeps identifying request fields (such as IP address, session key and user-agent) for up to 90 days, then replaces them irreversibly or deletes them. It keeps the responses it sent for up to 90 days after they were last sent, keeps server logs (with IP addresses masked) for up to 90 days, and deletes database backups within about four weeks. Details: [privacy policy](https://felpra.ai/privacy), sections 02 to 04. |
 | Is it intended for people under 18? | No. It is market research data for adults. The privacy policy states that the service is not directed at children under 14 and does not knowingly collect their information. |
 
@@ -218,7 +218,8 @@ disclaimer and the fields `is_investment_advice=false` and
   who can edit the listing selects **Publish**. Listing edits go through review. The slug is
   permanent. Delisting and other changes go by email to mcp-review@anthropic.com.
 - **Plugin.** Each new commit on `main` is validated and security-scanned. A passing version goes
-  live when it is published, and an Anthropic reviewer publishes the first one. Raise `version` in
+  live when it is published: select **Publish**, and under the default setting an Anthropic reviewer
+  then publishes it. Raise `version` in
   `plugin.json` and `metadata.version` in `SKILL.md` with every release, as the README's release
   steps say.
 - **Pairing.** When both listings exist in the same organization, pair the plugin with the connector
