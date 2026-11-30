@@ -1,0 +1,240 @@
+# Directory submission materials
+
+Materials for listing FELPRA in Anthropic's directory, prepared before submission. A person submits
+them in the developer portal at <https://claude.ai/directory/manage>, signed in with a paid Claude
+plan; nothing in this repository submits anything by itself. Checked against Anthropic's
+documentation on 2026-11-30 (sources at the end). Where the portal differs from this file, the portal
+is right.
+
+Status labels:
+
+- **Ready**: exists and was checked on 2026-11-30.
+- **Draft**: text prepared here, to paste or choose in the portal.
+- **Missing**: does not exist yet.
+
+## Two submissions, in this order
+
+1. **MCP connector**: the remote server `https://api.felpra.ai/mcp`. Anthropic's documentation asks
+   for the server to be submitted as a connector even though the plugin references it.
+2. **Plugin bundle**: this repository, which holds the skill and points at the same server.
+
+Submit both from the same Claude organization, so the portal can pair the two listings. The plugin's
+`.mcp.json` and the connector use the same URL, so people who add both see one set of tools.
+
+Before starting, open **Submissions** in the portal and check for earlier submissions of this server
+or of an earlier repository. Continue, withdraw or delist those instead of creating a second listing
+of the same server.
+
+## 1. MCP connector
+
+| Item | Status | Value |
+|---|---|---|
+| Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
+| Tool annotations | Ready | 21 tools on the free tier. Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
+| Authentication | Ready | No sign-in for 20 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
+| Name | Draft | [Listing copy](#listing-copy) |
+| One-liner | Draft | [Listing copy](#listing-copy) |
+| Description | Draft | [Listing copy](#listing-copy) |
+| Categories (1 to 5) | Draft | Finance; Data & analytics (or Research). Pick the closest from the portal's list. |
+| Documentation URL | Ready | <https://felpra.ai/#connect> (how to connect, example questions and the tools they use). Install page for Claude: <https://felpra.ai/skill/>. Troubleshooting: the [README](../README.md#troubleshooting). |
+| Privacy policy URL | Ready | <https://felpra.ai/privacy> (effective 2026-11-27; the same text is at <https://api.felpra.ai/privacy>) |
+| Terms | Ready | <https://felpra.ai/terms> |
+| Support contact | Ready | contact@felpra.ai (mail for felpra.ai is routed through Cloudflare Email Routing) |
+| Icon | Ready | The 512 × 512 PNG shown below, from this repository's assets folder. |
+| URL slug | Draft | `felpra`. It cannot change after publication. |
+| Use cases | Draft | [Use cases](#use-cases) |
+| Company | Draft | [Company](#company) |
+| Data handling | Draft | [Data handling](#data-handling) |
+| Test & launch | Draft | [Test & launch](#test--launch) |
+| Compliance (7 acknowledgments) | Draft | [Compliance](#compliance) |
+| Allowed link URIs | Not needed | The server does not use `ui/open-link`. |
+| Carousel screenshots | Not needed | The server is not an MCP App. |
+
+![FELPRA listing icon, 512 × 512 PNG](../assets/icon.png)
+
+### Listing copy
+
+Name (27 of 100 characters):
+
+```text
+FELPRA Trading Intelligence
+```
+
+One-liner (173 of 200 characters):
+
+```text
+Market regime context, signal scores and their measured hit rates for crypto, Korean and US stocks, with a prediction ledger anyone can recompute. Research data, not advice.
+```
+
+Description (1,750 of 2,000 characters):
+
+```text
+FELPRA is a public-beta market research server operated by an individual. It covers crypto (15-minute to daily bars), Korean and US stocks (5-minute to daily bars) and eight macro categories. Signal scores are recalculated every 5-15 minutes from live market prices; macro regimes update daily.
+
+What you can ask:
+- "How's the market today?" - regime, notable signals and yesterday's paper-trading outcomes (get_daily_brief)
+- "What does FELPRA show for NVDA, Samsung Electronics or BTC?" - regime, signal score and the measured track record behind it (get_symbol_context)
+- "Is the macro backdrop risk-on or risk-off?" (get_macro_context)
+- "How accurate have the predictions been?" - hit rates against baselines, with sample sizes (get_prediction_accuracy, get_signal_calibration)
+- "Was the record edited later?" - a daily SHA-256 chain over the macro regime predictions, with the raw rows to recompute it (get_ledger_integrity, get_resolved_predictions)
+
+How to read the output: signal scores are internal ranking scores, not probabilities. Numbers come with the time of the data they describe and, where one exists, the measured past hit rate with its baseline and sample size. Positions, trades and P&L are paper trading: simulated fills at live market prices, not real money, before fees and taxes. Absolute prices are not served.
+
+What it does not do: it gives no buy or sell recommendations, places no orders and moves no money or crypto. Every response carries a disclaimer and the fields is_investment_advice=false and data_classification=research_information_only. Past hit rates do not guarantee future results.
+
+Access: no account, email or API key is needed. If a connect screen appears, choose "Connect free". All tools are read-only.
+```
+
+### Use cases
+
+```text
+Primary use cases: a daily overview of crypto, Korean and US markets; context for one symbol, sector or macro category; checking the measured accuracy of FELPRA's own predictions and recomputing its prediction ledger.
+Before connecting: nothing - no account, plan or API key. If a FELPRA connect screen appears, choose "Connect free".
+Data access: reads data only.
+```
+
+### Company
+
+| Field | Value |
+|---|---|
+| Company name | FELPRA |
+| Website | <https://felpra.ai> |
+| Primary contact for review updates | contact@felpra.ai |
+
+### Authentication
+
+- **Authentication requirement:** *Required when the server asks.* The server answers without sign-in,
+  and only `get_account_status` asks for it.
+- **Authentication methods:** *OAuth sign-in*, with the default client setup: Claude registers itself
+  through a Client ID Metadata Document, with dynamic registration as the fallback. Do not choose
+  Anthropic-held client credentials; there is no client ID or secret to enter.
+- Checked on 2026-11-30:
+  - <https://api.felpra.ai/.well-known/oauth-authorization-server> has issuer
+    `https://api.felpra.ai`, `client_id_metadata_document_supported: true`,
+    `token_endpoint_auth_methods_supported: ["none"]`, `code_challenge_methods_supported: ["S256"]`
+    and a registration endpoint.
+  - <https://api.felpra.ai/oauth/protected-resource> names the resource `https://api.felpra.ai/mcp`.
+  - Calling `get_account_status` without sign-in returns HTTP 401 with
+    `WWW-Authenticate: Bearer resource_metadata="https://api.felpra.ai/oauth/protected-resource"`.
+- The connect screen offers **Connect free**. It creates a free connection with no key, email or
+  other personal details.
+
+### Data handling
+
+| Question | Answer |
+|---|---|
+| Whose API does the server use? | Our own. The server reads FELPRA's own database; FELPRA computes its values from market data it collects. One resource, `market://indicators/fear-greed` (also reachable through `fetch`), includes the public Crypto Fear & Greed Index from alternative.me. The server fetches it with no user data and caches it for 5 minutes. |
+| Personal health data? | No. |
+| Sponsored content? | No. FELPRA serves no advertisements, sponsored content or paid placements. |
+
+### Test & launch
+
+The portal asks for confirmation that every tool was run, through MCP Inspector or as a custom
+connector in Claude. Run all 21 tools again on the day of submission. Do not put credentials in the
+portal. These notes are safe to share with reviewers:
+
+```text
+1. Add https://api.felpra.ai/mcp as a custom connector. No account, email or API key is needed.
+2. If the FELPRA connect screen opens, choose "Connect free" (shown as "무료로 연결 · Connect free"). It creates a free connection with no key or personal details.
+3. All 21 listed tools work on the free plan. 20 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
+4. Try: "How's the crypto market today?", "What does FELPRA show for NVDA?", "Check the integrity of FELPRA's prediction ledger."
+No test account or Pro key is needed: no listed tool requires one.
+```
+
+If the portal offers a custom connector that is already added to Claude instead of the pasted URL,
+make sure that connector was connected with **Connect free** and not with an API key, so that the
+portal reads the free-plan tool list (21 tools).
+
+### Compliance
+
+The portal lists seven acknowledgments, and all seven are required. The basis for each:
+
+| Acknowledgment | Basis |
+|---|---|
+| Directory guidelines | FELPRA follows the [Directory Terms](https://support.claude.com/en/articles/13145338-anthropic-software-directory-terms) and [Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy). Finance is a high-risk area under the Usage Policy. FELPRA gives research context and no advice or recommendations. Every response carries a disclaimer and `is_investment_advice=false`. |
+| First-party API usage | The server runs on FELPRA's own domain (`api.felpra.ai`) and reads FELPRA's own data. The one public index it includes is listed under [Data handling](#data-handling). |
+| Financial transactions | See the paragraph below. |
+| AI media generation | None. No tool generates images, video or audio. |
+| Prompt injection | Each tool description says what the tool returns and when to call it. No description contains hidden or encoded text, tells Claude to call software outside FELPRA, or discourages it from using other tools. |
+| Conversation data collection | Tools take only the arguments they need: symbols, markets, intervals, dates, limits and keywords. Five context tools accept an optional `question` text; its text is not kept, and at most its length is recorded. The server reads no memory, chat history or user files and builds no user profiles. Request records are kept as the [privacy policy](https://felpra.ai/privacy) states. |
+| Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and this repository's [README](../README.md). |
+
+**Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
+other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 21 tools are
+read-only (`readOnlyHint: true`, `destructiveHint: false`). They return computed market context:
+regimes, signal scores and the measured track record of those scores. The positions, trades and P&L
+it reports are paper trading. They are simulated fills recorded in FELPRA's own ledger, and no order
+goes to any broker or exchange. Crypto is one of the three markets the data covers, as context only.
+FELPRA holds no keys, wallets or assets and cannot transfer anything. Every response carries a
+disclaimer and the fields `is_investment_advice=false` and
+`data_classification=research_information_only`.
+
+## 2. Plugin bundle
+
+| Item | Status | Value |
+|---|---|---|
+| Repository | Ready | <https://github.com/felpra-ai/felpra-skills> (public) |
+| Plugin path | Ready | Leave empty. The plugin is at the repository root. |
+| Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
+| GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
+| `plugin.json` | Ready | `felpra` 1.0.0: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| README | Ready | [README.md](../README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
+| License | Ready | [LICENSE](../LICENSE) (MIT) and `"license": "MIT"` in `plugin.json` |
+| Local validation | Ready | `claude plugin validate --strict .` and `claude plugin validate --strict --profile directory .` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
+| Skill matches the live server | Missing | `python3 tools/check_drift.py` must exit 0 before the plugin is submitted. On 2026-11-30 the server gained three optional parameters (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`), so the skill is updated first and released as a new version. |
+| Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
+| Contact email | Draft | contact@felpra.ai |
+| Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |
+| How new versions arrive | Draft | *GitHub push webhook* (the default). The directory also checks on a schedule. |
+| Auto-publish | Draft | Leave off. An Anthropic reviewer publishes the first version in any case. |
+
+### Data handling answers
+
+| Question | Answer |
+|---|---|
+| Does the plugin read or store personal data? | No. The plugin is a skill (instructions for Claude) and a reference to one remote MCP server. It reads no files, memory or chat history and stores nothing on the user's device. The server it calls receives each request's IP address and user-agent, which the [privacy policy](https://felpra.ai/privacy) covers. |
+| Does it send data to services other than its declared connectors? | No. Its only network destination is the declared server, `https://api.felpra.ai/mcp`. The server receives the tool arguments Claude sends: symbols, markets, keywords, limits and, on five tools, an optional short question text whose text is not kept. FELPRA does not serve prices, so for a price question the skill tells Claude to use the web or market-data tools the user already has. Those requests go wherever those tools send them, not through this plugin. |
+| How long does it keep data? | The plugin keeps nothing. The server keeps identifying request fields (such as IP address, session key and user-agent) for up to 90 days, then replaces them irreversibly or deletes them. It keeps the responses it sent for up to 90 days after they were last sent, keeps server logs (with IP addresses masked) for up to 90 days, and deletes database backups within about four weeks. Details: [privacy policy](https://felpra.ai/privacy), sections 02 to 04. |
+| Is it intended for people under 18? | No. It is market research data for adults. The privacy policy states that the service is not directed at children under 14 and does not knowingly collect their information. |
+
+### Notes for review
+
+- **What the plugin runs.** Nothing on the user's machine: there are no hooks, commands, agents or
+  local servers. It contains one skill and one remote MCP server entry with a fixed `https://` URL.
+- **Maintainer scripts.** The scripts in `tools/` are for maintainers, and the plugin never runs
+  them. `build_zip.py` writes `dist/`. `check_drift.py` calls `initialize` and `tools/list` on
+  `https://api.felpra.ai/mcp`. `stage_site.py` copies a build into a local checkout of the felpra.ai
+  site. The README describes all three.
+- **Evaluation cases.** `skills/felpra-trading-intelligence/evals/` holds test cases for
+  `claude plugin eval`. They are plain text and stay out of the downloadable skill ZIP.
+- **Payments.** The skill's reference file on quotas mentions x402, a pay-per-call protocol. It
+  records that x402 is not live on FELPRA and tells Claude not to send payment headers. If a metered
+  mode is ever enabled, the skill requires the user to agree to a price ceiling before any paid call.
+  The server has no payment endpoint.
+
+## 3. After submitting
+
+- **Connector.** Track the status in the portal. An *Approved* connector is not live until someone
+  who can edit the listing selects **Publish**. Listing edits go through review. The slug is
+  permanent. Delisting and other changes go by email to mcp-review@anthropic.com.
+- **Plugin.** Each new commit on `main` is validated and security-scanned. A passing version goes
+  live when it is published, and an Anthropic reviewer publishes the first one. Raise `version` in
+  `plugin.json` and `metadata.version` in `SKILL.md` with every release, as the README's release
+  steps say.
+- **Pairing.** When both listings exist in the same organization, pair the plugin with the connector
+  in the portal.
+- **Material changes.** The Directory Policy (3H) asks developers to tell Anthropic about material
+  changes to functionality, tool descriptions, data practices or endpoints after listing.
+
+## Sources (read on 2026-11-30)
+
+- [Publish to the directory](https://claude.com/docs/directory/publish)
+- [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist) and
+  [Submit your plugin](https://claude.com/docs/plugins/submit)
+- [Connector pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria)
+  and [Submit a connector to the directory](https://claude.com/docs/connectors/building/submission)
+- [Track your directory submission](https://claude.com/docs/directory/submission-status),
+  [Manage your directory listing](https://claude.com/docs/connectors/building/managing-your-listing)
+  and [Manage your listing after publishing](https://claude.com/docs/connectors/building/after-publishing)
+- [Anthropic Software Directory Policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy)
+  (dated 2026-10-27)

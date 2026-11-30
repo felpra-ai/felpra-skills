@@ -95,6 +95,21 @@ The skill uses the open [Agent Skills](https://agentskills.io/specification) for
 `SKILL.md`. Clients that support the format can use `skills/felpra-trading-intelligence/` as it is.
 Clients that support only MCP can connect `https://api.felpra.ai/mcp` without the skill.
 
+## Troubleshooting
+
+- **Claude answers without calling FELPRA.** Check that the FELPRA connector is enabled for the
+  conversation and, in the Claude apps, that the skill is turned on. Then ask about a market, a
+  symbol or FELPRA's track record.
+- **A FELPRA connect screen appears.** Choose **Connect free**. It needs no account, email or API
+  key. Only the `get_account_status` tool needs this step; the other tools work without it.
+- **A rate-limit error.** The free tier allows 1,500 calls per day per IP address and 60 per minute.
+  The error message says how many seconds to wait before retrying.
+- **Part of an answer is missing.** FELPRA reports missing data as missing instead of filling it in.
+  Responses that leave something out list it under `gaps`, with a reason such as stale or
+  unavailable data.
+- **Anything else.** Email contact@felpra.ai and include the `request_id` that comes with every
+  response, so the request can be found.
+
 ## Repository layout
 
 ```text
@@ -104,8 +119,9 @@ Clients that support only MCP can connect `https://api.felpra.ai/mcp` without th
 skills/felpra-trading-intelligence/
     SKILL.md, references/         the skill
     evals/                        test cases for `claude plugin eval` (left out of the ZIP)
-assets/icon.png                   listing icon
-tools/                            build and drift-check scripts (see below)
+assets/                           listing icon
+docs/                             directory submission materials
+tools/                            build, drift-check and site scripts (see below)
 ```
 
 ## For maintainers
@@ -119,7 +135,7 @@ sh tools/build_zip.sh
 It writes `dist/felpra-trading-intelligence-<version>.zip`, `dist/felpra-trading-intelligence.zip`
 and `dist/SHA256SUMS`, and fails if the ZIP layout is wrong or if the version in `plugin.json`
 differs from `metadata.version` in `SKILL.md`. The build is reproducible: the same commit gives the
-same SHA-256 on any machine.
+same SHA-256 on any machine, whatever its Git line-ending settings.
 
 Check the skill against the live server before releasing the skill or deploying the MCP server:
 

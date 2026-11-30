@@ -12,9 +12,10 @@ The build fails (exit 1) unless:
      equals the `name` in SKILL.md (claude.ai does not recognise a SKILL.md at the ZIP root);
   3. `version` in .claude-plugin/plugin.json equals `metadata.version` in SKILL.md.
 
-The ZIP is reproducible: entries are sorted, timestamps and modes are fixed, and entries are stored
-uncompressed, so the bytes depend only on the committed files (.gitattributes keeps them LF) and
-not on the machine, its zlib build or the checkout time.
+The ZIP is reproducible: entries are sorted, timestamps and modes are fixed, entries are stored
+uncompressed and text files are written with LF line endings, so the bytes depend only on the
+committed files and not on the machine, its Git line-ending settings, its zlib build or the
+checkout time.
 
 Standard library only; Python 3.8 or later.
 """
@@ -91,6 +92,22 @@ def skill_entries() -> list:
     return sorted(entries, key=lambda e: e[0])
 
 
+def canonical_bytes(path: pathlib.Path) -> bytes:
+    """The file's bytes with CRLF line endings turned into LF if it is UTF-8 text, else unchanged.
+
+    Git for Windows checks text files out with CRLF by default (core.autocrlf), so a working copy
+    can differ from the committed LF bytes. Writing LF keeps the ZIP the same on every checkout.
+    """
+    data = path.read_bytes()
+    if b"\0" in data:
+        return data
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    return data.replace(b"\r\n", b"\n")
+
+
 def entry_info(name: str, is_folder: bool) -> zipfile.ZipInfo:
     info = zipfile.ZipInfo(name, date_time=FIXED_TIME)
     info.create_system = 3  # Unix, so the mode bits below read the same on every system
@@ -125,7 +142,7 @@ def build() -> int:
     entries = skill_entries()
     with zipfile.ZipFile(pinned, "w") as zf:
         for name, path in entries:
-            zf.writestr(entry_info(name, path is None), b"" if path is None else path.read_bytes())
+            zf.writestr(entry_info(name, path is None), b"" if path is None else canonical_bytes(path))
 
     with zipfile.ZipFile(pinned) as zf:
         names = zf.namelist()
@@ -150,9 +167,10 @@ def build() -> int:
     files = [n for n in names if not n.endswith("/")]
     print(f"skill {SKILL} {plugin_version}: {len(files)} files, {len(names) - len(files)} folders, "
           f"{len(data)} bytes, evals/ left out")
-    for name, path in entries:
-        size = 0 if path is None else path.stat().st_size
-        print(f"  {size:>7}  {name}")
+    with zipfile.ZipFile(pinned) as zf:
+        sizes = {info.filename: info.file_size for info in zf.infolist()}
+    for name, _ in entries:
+        print(f"  {sizes[name]:>7}  {name}")
     print(f"sha256 {digest}")
     for p in (pinned, latest, DIST / "SHA256SUMS"):
         print(f"wrote {p.relative_to(ROOT).as_posix()}")

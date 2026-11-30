@@ -8,7 +8,7 @@ Writes into <site>/skill/:
   felpra-trading-intelligence.zip             latest
   felpra-trading-intelligence-<version>.zip   this version (pinned ZIPs of earlier versions stay)
   SHA256SUMS                                  every ZIP in that folder, in `sha256sum -c` format
-  skill-md-source.txt                         SKILL.md, served unchanged at /skill/SKILL.md
+  skill-md-source.txt                         SKILL.md as the ZIP holds it, served unchanged at /skill/SKILL.md
 
 and rewrites the release values on <site>/skill/index.html: the elements marked data-skill="version",
 "updated", "sha256" and "tag", and the data-skill="pinned" link. Nothing else changes; review the
@@ -29,6 +29,7 @@ import json
 import pathlib
 import re
 import sys
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILL = "felpra-trading-intelligence"
@@ -75,7 +76,10 @@ def main() -> int:
     page = folder / "index.html"
     if not page.is_file():
         fail(f"{page} not found - is {args.site} the felpra.ai site checkout?")
-    skill_text = SKILL_MD.read_bytes()
+    with zipfile.ZipFile(pinned) as zf:
+        skill_text = zf.read(f"{SKILL}/SKILL.md")  # the same bytes the ZIP gives users
+    if SKILL_MD.read_bytes().replace(b"\r\n", b"\n") != skill_text:
+        fail("SKILL.md changed since the ZIP was built - run sh tools/build_zip.sh again")
     if b"{{" in skill_text or b"{%" in skill_text:
         fail("SKILL.md contains Liquid markers ({{ or {%), which Jekyll would execute")
 
