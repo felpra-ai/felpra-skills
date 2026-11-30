@@ -148,7 +148,11 @@ Release steps:
    `SKILL.md` together. Without a version bump, `claude plugin update` reports the plugin as current
    and users keep the old copy.
 2. Run `claude plugin validate --strict .`, `sh tools/build_zip.sh` and `python3 tools/check_drift.py`.
-3. Push, then publish the new ZIPs, `SHA256SUMS` and `SKILL.md` on felpra.ai/skill.
+3. Push, tag the release with `claude plugin tag --push .`, then publish on felpra.ai/skill:
+   `python3 tools/stage_site.py /path/to/site` (a checkout of the felpra.ai site) copies the ZIPs into
+   its `skill/` folder (earlier pinned ZIPs stay), rewrites `SHA256SUMS`, writes the source of
+   `/skill/SKILL.md` and updates the version, date, SHA-256 and tag shown on `skill/index.html`.
+   Review the site's diff, then commit and push the site.
 4. Never rename the plugin (`felpra`).
 
 ## License
