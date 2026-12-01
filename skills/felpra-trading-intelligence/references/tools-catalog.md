@@ -87,6 +87,7 @@ every answer.
 | Param | Type | Default | Notes |
 |---|---|---|---|
 | `market` | enum `all`·`crypto`·`kr_stock`·`us_stock` | `all` | aliases and any case accepted |
+| `view` | enum `full`·`compact` | `full` | `compact` leaves out methodology text — see below |
 
 Returns `narrative` (time-stamped prose), `market`, `brief_mode` (`weekend`, `kr_session`,
 `us_session`, `pre_open_*`, `post_close_*`), `next_session_open_at{market: ISO}`, `macro_regime`
@@ -115,6 +116,19 @@ regime), `meta.skill_cells.distribution_by_market` gives skill-status counts per
 `meta.signal_edge_evidence` the per-score-bucket 24 h hit rates against the market base rate. The
 tool description states the skill gate too.
 
+In `summary_for_user` (Korean) and the English `ai_summary`, the paper win rate is followed by one
+sentence that separates it from skill cells: the win rate counts simulated trades that closed with a
+gain (fees not included) and runs high when the whole market rose; skill cells test 24 h direction
+calls against the majority-class baseline. There is no such sentence when the session had no trades.
+
+`view: "compact"` keeps the summaries, `market_breadth`, `yesterday_trades` (each `market_status`
+without its `basis` and `holiday_calendar`), `meta.data_window`, `meta.skill_cells`, the two filter
+blocks (without `session_split_rule`) and the response `meta`. It leaves out the rest of
+`full_data.meta` (ranking criteria, `signal_edge_evidence` and its note, `windows`, `source`; the
+`interpretation` text becomes a pointer), `macro_regime.basis` and `categories` (`total` stays) and
+`_llm_summary`; `full_data.narrative` becomes a pointer to `summary_for_user`.
+`response_view{view, omitted[], full_view}` lists what was left out.
+
 ### `search`
 `query` (string, required). ChatGPT-connector discovery over the live surface: returns
 `results[{id,title,url}]` where `id` is `signal:{market}:{symbol}`, `tool:{name}` or `resource:{uri}`.
@@ -134,12 +148,25 @@ clients without MCP resource support (e.g. Gemini) instead of a resource read.
 All five take a `question` string (optional) used only for service analytics — never put personal
 information in it; it does not change the response.
 
+All five also take `view` (`full` default | `compact`; any case). `compact` keeps `headline`, `meta`,
+`entity`, `resolution`, `self` (with `conflicts`), `gaps`, `skill` and `score_exposure_policy`, and at
+most 3 links per section in server order (`meta.sections` `returned` and `truncated` are updated), with
+each link's `evidence.validation` reduced to `status`, `verdict` and `tool`. It leaves out
+`reliability_definition`, `sentiment_policy`, `self.change_basis_note`, `self.event_proximity_note`,
+news `target.impact_method` and the methodology notes in `meta.interpretation`; the reading notes
+stay (score is not a probability, `confidence_calibrated` is not P(up), regime stage, how to read a
+link, association is not cause, `market_wide`, `impact_level`, `gaps`). A `conflicts[].note` repeated
+across intervals or links keeps its text once; later copies point to the first.
+`response_view{view, links_per_section, omitted[], full_view}` lists what was left out. Any other value
+returns `invalid_parameter` with `allowed_values`.
+
 ### `get_symbol_context` — one stock or coin
 | Param | Type | Default |
 |---|---|---|
 | `symbol` | string (**required**) — ticker, KRX 6-digit code, or name | — |
 | `market_id` | enum `crypto`·`kr_stock`·`us_stock` | `null` |
 | `limit` | int, links per section (max 50) | `8` |
+| `view` | enum `full`·`compact` | `full` |
 
 `resolution.status` is `resolved`, `ambiguous` (with `candidates[]` each carrying a ready `call`
 string) or `not_covered` (with `note` listing supported markets/entity types). For a resolved symbol:
@@ -394,3 +421,5 @@ published today.
   `compact: false`. None is expensive in quota — one call each — but they return large payloads that
   cost context window, and `get_signals` trims at ~32 KB regardless of `limit`.
 - Cheapest high-value calls: `get_system_card`, `get_daily_brief`, `get_symbol_context`.
+  `view: "compact"` cuts the brief and the link-heavy context responses to about half; light ones,
+  such as a coin with few stored links, shrink less.

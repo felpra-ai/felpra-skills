@@ -30,9 +30,10 @@ Rule of thumb per extra call: the next call may answer *why* or *how reliable*, 
 ## W1 — Market briefing (1 call)
 
 ```json
-{"market": "all"}          // or "crypto" / "kr_stock" / "us_stock"
+{"market": "all", "view": "compact"}          // or "crypto" / "kr_stock" / "us_stock"
 ```
-`get_daily_brief`
+`get_daily_brief`. Everything read below is in the compact view; use `view: "full"` only when the
+user asks how a figure is computed.
 
 Read in this order:
 
@@ -44,8 +45,8 @@ Read in this order:
    strength of label agreement, not a probability; a `null` regime with `unavailable_reason` means the
    macro layer is older than 6 h — say so.
 3. `full_data.market_breadth[*].by_bias` — the honest "what the cross-section looks like" number.
-4. `top_ranked_signals_filter` and `last_session_signals_filter` (top level of the response, beside
-   `full_data`) — `removed_by.skill_gate` is why the ranking lists are empty. The tool description
+4. `full_data.top_ranked_signals_filter` and `full_data.last_session_signals_filter` (beside the lists
+   they filter) — `removed_by.skill_gate` is why the ranking lists are empty. The tool description
    states the gate as well; when the lists are empty, the gate is the answer. Do **not** build a
    ranking of your own.
 5. `full_data.yesterday_trades.by_market` — paper results per market. The markets can point in
@@ -53,8 +54,11 @@ Read in this order:
    differ.
 6. `active_predictions_count` — forecasts on record before their outcome.
 
-`narrative` holds the same content as templated Korean prose: a cross-check, not text to paste. The
-brief does not carry a market's structure regime; that is `get_market_context`, and only if asked.
+`summary_for_user` holds the same content as templated Korean prose (the full view repeats it as
+`narrative`): a cross-check, not text to paste. Its win-rate sentence says what the win rate is not —
+when it sits next to "no skill cell", tell the user in one line that the two answer different
+questions. The brief does not carry a market's structure regime; that is `get_market_context`, and only
+if asked.
 
 Answer skeleton:
 
@@ -62,13 +66,14 @@ Answer skeleton:
 > Breadth, latest combined signal per symbol — crypto {positive}/{neutral}/{negative} of {symbols};
 > KR and US as of the {session_date} session: {…}. FELPRA publishes no ranked list right now:
 > {removed_by.skill_gate} candidates sit in cells that have not beaten their baseline. Last completed
-> session, paper trades — crypto {winning}/{total}, KR {…}, US {…} (simulated, no fees).
+> session, paper trades — crypto {winning}/{total}, KR {…}, US {…} (simulated, no fees) — a win rate
+> that follows the session's market move, not a measure of skill.
 > {active_predictions_count} forecasts are on record. {disclaimer}
 
 ## W2 — One symbol (1 call)
 
 ```json
-{"symbol": "BTC", "market_id": "crypto"}
+{"symbol": "BTC", "market_id": "crypto", "view": "compact"}
 ```
 
 `get_symbol_context`. Prefer tickers or KRX codes over names (`삼성` → 8 candidates). Read
