@@ -2,8 +2,10 @@
 
 Verified by `tools/list` and live `tools/call` against `https://api.felpra.ai/mcp` on 2026-11-29.
 The server update of 2026-11-30 (new parameters `resolved_day`, `format` and `bias_filter`, and the
-response fields noted below) was checked the same day.
-21 tools, all read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`).
+response fields noted below) was checked the same day; the update of 2026-12-01 (track-record
+windows, `get_regime_changes`, the pre-registered skill test and the skill-cell bounds) against live
+responses on 2026-12-01.
+22 tools, all read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`).
 Only `get_account_status` needs a connected account; everything else works unauthenticated on the
 free tier.
 
@@ -15,7 +17,7 @@ free tier.
   `profit_loss_pct` (trades, performance).
 
 Contents: Shared response envelope · 1. Discovery and entry (`get_system_card`, `get_daily_brief`,
-`search`, `fetch`) · 2. Entity context (symbol, group, market, macro, news) · 3. Signals
+`get_regime_changes`, `search`, `fetch`) · 2. Entity context (symbol, group, market, macro, news) · 3. Signals
 (`get_signals`, `explain_decision`) · 4. Track record, calibration and the ledger · Plan and auth
 matrix · Cost notes
 
@@ -73,12 +75,22 @@ No parameters. One page about the service: identity, `status{stage,operator,sla}
 (intervals, symbol counts), `freshness.pipeline` + ~20 named `components` (each
 `ok|on_time|pending|market_closed|stale|late|empty|unknown`), `freshness.last_signal_cycle_at` per
 market, `track_record.signal_24h` (cells with `n`, `days`, `hit_rate`, `baseline`, `edge`,
-`edge_ci_low`, `status`; `cell_grain` = market × interval with all regimes pooled; each market's
+`edge_ci_low`, `edge_ci_high`, `anti`, `status`; `bounds` defines them; `cell_grain` = market × interval with all regimes pooled; each market's
 cells come from its own latest snapshot, named in `snapshot_day_by_market`),
-`track_record.signal_calibration_30m` (`ece`, quality `status`), `track_record.structure`,
-`track_record.weak_spots[]` (worst first, nothing filtered), `track_record.total`, `start_here[]`,
-`plans{your_plan, free_includes, pro_adds[], how_to_get_pro}`, `field_definitions.meta` and
-`field_definitions.languages`, and `corrections[]` when a methodology correction applies.
+`track_record.signal_calibration_30m` (`ece`, quality `status`, `judgment` — when rows are graded),
+`track_record.structure`, `track_record.windows_summary` (below), `track_record.signal_skill_prereg`
+(the pre-registered skill test: `prereg_id`, `commit`, `committed_at_utc`,
+`engine_version_under_test`, `checkpoints_valid_days`, `note`, `status`, `cells[]{family, market,
+status, valid_days, evaluation_start, checkpoints[], next_checkpoint_valid_days}` —
+`calibration-and-integrity.md`, "The pre-registered test"), `track_record.weak_spots[]` (worst
+first, nothing filtered), `track_record.total`, `start_here[]`, `plans{your_plan, free_includes,
+pro_adds[], how_to_get_pro}`, `field_definitions` (`meta`, `languages`, `track_windows`), and `corrections[]` when a methodology correction applies.
+`track_record.windows_summary{window_policy, as_of, signal_24h, structure, paper, methodology_epochs}`
+holds the fixed track-record windows (`calibration-and-integrity.md`, "Track-record windows"):
+`signal_24h` (market × `combined`) and `structure` (market, 1d/1w/1M pooled) each carry `grain`,
+`boundary_tz`, `attribution`, `min_n` (`signal_24h` also `min_days`), `columns`, `rows{market: [[…]]}` (arrays in `columns` order)
+and `epochs_inside`; `signal_24h` adds `not_yet_available{windows, reason}`, `structure` its
+`definition`; `paper` points to `get_performance_metrics` `full_data.windows`.
 Served from a server cache of about 15 minutes (`meta.cache.age_sec`); summary TTL 900 s, the same
 span. Call once per conversation when reliability or freshness is the question (SKILL.md), not before
 every answer.
@@ -128,6 +140,17 @@ blocks (without `session_split_rule`) and the response `meta`. It leaves out the
 `interpretation` text becomes a pointer), `macro_regime.basis` and `categories` (`total` stays) and
 `_llm_summary`; `full_data.narrative` becomes a pointer to `summary_for_user`.
 `response_view{view, omitted[], full_view}` lists what was left out.
+
+### `get_regime_changes`
+`since` (a `next_cursor` from an earlier response), `hours_back` (24; max 72 free, 720 Pro),
+`market` (`all`/`crypto`/`kr_stock`/`us_stock` — global and macro changes are always included),
+`symbols` (up to 10, Pro), `include_provisional` (false), `limit` (20, max 50).
+`full_data{window{from,to}, checked_through, next_cursor, total, returned, truncated,
+events[{event_id, level, entity{id,type,market,name}, interval, kind:"state_change", variable, from,
+to, status, first_seen_at, confirmed_at, as_of, basis, prior_state_days, base_rate{value,n}}], gaps[],
+rules, scope, feed_status{last_run, stale}}`. Confirmed = held for 2 daily snapshots (3 for groups); events are observed label
+changes, not forecasts. With `since`, events come in `event_id` order and `next_cursor` continues
+without gaps or repeats. `meta.next_update_at` hints when to poll again.
 
 ### `search`
 `query` (string, required). ChatGPT-connector discovery over the live surface: returns
@@ -284,8 +307,15 @@ real-money records exist), `window_start` (default `2026-06-16`, the public anch
 `full_data{market, account_type, window{start,end}, capital_model{type: synthetic_fixed_book,
 book_slots: 400, position_notional, daily_return_formula, public_anchor, note}, metrics{trading_days,
 cumulative_return_pct, annualized_return_pct, mdd_pct, sharpe, sortino, calmar, annualization_factor,
-equity_end}, monthly_returns, totals{closed_count, win_count, win_rate_pct}}`. Fixed window → same
-inputs reproduce the same numbers. `costs_included: false`, `paper_trading_notice` present.
+equity_end}, monthly_returns, totals{closed_count, win_count, win_rate_pct}, windows[],
+reference_all_time, methodology_epochs}`. `windows[]` holds the fixed windows (`all_time` from the
+anchor or the book's first trade, calendar years, `trailing_90d`, `trailing_30d`), each rebased to
+100 at its own start on KST close dates, with `metrics{cumulative_return_pct, mdd_pct, closed_count,
+win_rate_pct}` (`null` rates below 30 closed trades or 5 trading days) and `epochs_inside`; a
+`window_start` other than the anchor adds a `custom` row, and any non-default window adds
+`reference_all_time`, the latest all-time row. Fixed window → same inputs reproduce the same numbers,
+except `reference_all_time`. The external summaries give `all_time` first, then `trailing_90d`.
+`costs_included: false`, `paper_trading_notice` present.
 
 ### `get_account_status`
 No parameters. **Requires a connected account or API key**; without one the HTTP call returns
@@ -361,10 +391,11 @@ confidence accumulating since 2026-07-21). `snapshot_day`, `variant`,
 `markets{market: {snapshot_day, stale, intervals{iv: {buckets[{bucket, n, hits, observed_accuracy,
 baseline{method: "stated_confidence_midpoint", value}}], n_total, ece, quality{status, max_drop, note}}},
 all_intervals, all_intervals_excluding_withheld, withheld_intervals, observation_window_utc}}`,
-`meta{variant_note, realized_hit_definition, judgment_horizon, cell_quality_rule, aggregation_note,
-ece_method, sample_caveat, interpretation, policy_version}`.
+`meta{source, variant_note, realized_hit_definition, judgment_horizon, confidence_source,
+cell_quality_rule, aggregation_note, ece_method, sample_caveat, interpretation, policy_version}`.
 Judgment is **30 minutes after every signal, for every interval**, so a `1d`-interval cell is a
-30-minute outcome, not a day-ahead outcome.
+30-minute outcome, not a day-ahead outcome. `meta.confidence_source` says which raw confidence the v1 buckets use: the value recorded when the
+prediction was logged (from 2026-10-27), else the signal row's latest value.
 
 ### `get_structure_calibration`
 `market_id`, `group_name` (e.g. `layer1`, `defi`, `sector`, `broad_index`), `limit` (50, max 500),
@@ -382,6 +413,12 @@ shows the value actually applied), `include_per_symbol` (true).
 win rates), `per_symbol_leaderboard[]` (the primary measured-edge surface),
 `leaderboard_excluded_insufficient_sample`, `leaderboard_filter`, `metric_gate{min_trades, note}`.
 Empty `leaderboard` with `meta.total_entries: 0` means nothing cleared the gate — report that.
+These rows
+are strategy-search backtest and self-play results on historical bars, not paper trading
+(`meta.data_type: backtest_research`), and each row is the
+best of many tried strategies: state that selection bias next to any win rate or profit factor you
+quote. Realized paper results are `get_performance_metrics`. Strategies on stablecoins are removed
+(`per_symbol_leaderboard_filter.removed_by.stablecoin_fiat`, inside `full_data`).
 
 ### `get_trade_history`
 `market_id` (**required**), `outcome` (`all`|`win`|`loss`), `limit` (50, max 1000), `action_filter`

@@ -1,7 +1,7 @@
 {
   "name": "felpra",
   "displayName": "FELPRA Trading Intelligence",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Market regime, signal bias and a self-measured track record for crypto, Korean and US stocks, with rules for quoting them honestly. Context only: no prices, no buy/sell advice.",
   "author": { "name": "FELPRA", "url": "https://felpra.ai" },
   "homepage": "https://felpra.ai/skill",

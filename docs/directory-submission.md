@@ -30,7 +30,7 @@ of the same server.
 | Item | Status | Value |
 |---|---|---|
 | Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
-| Tool annotations | Ready | 21 tools on the free tier. Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
+| Tool annotations | Ready | 22 tools on the free tier. Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
 | Authentication | Ready | No sign-in for 20 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
 | Name | Draft | [Listing copy](#listing-copy) |
 | One-liner | Draft | [Listing copy](#listing-copy) |
@@ -130,7 +130,7 @@ Data access: reads data only.
 ### Test & launch
 
 The portal asks for confirmation that every tool was run, through MCP Inspector or as a custom
-connector in Claude. Run all 21 tools again on the day of submission. Do not put credentials in the
+connector in Claude. Run all 22 tools again on the day of submission. Do not put credentials in the
 portal. These notes are safe to share with reviewers:
 
 ```text
@@ -143,7 +143,7 @@ No test account or Pro key is needed: no listed tool requires one.
 
 If the portal offers a custom connector that is already added to Claude instead of the pasted URL,
 make sure that connector was connected with **Connect free** and not with an API key, so that the
-portal reads the free-plan tool list (21 tools).
+portal reads the free-plan tool list (22 tools).
 
 ### Compliance
 
@@ -160,7 +160,7 @@ The portal lists seven acknowledgments, and all seven are required. The basis fo
 | Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and this repository's [README](../README.md). |
 
 **Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
-other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 21 tools are
+other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 22 tools are
 read-only (`readOnlyHint: true`, `destructiveHint: false`). They return computed market context:
 regimes, signal scores and the measured track record of those scores. The positions, trades and P&L
 it reports are paper trading. They are simulated fills recorded in FELPRA's own ledger, and no order
@@ -177,11 +177,11 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | Leave empty. The plugin is at the repository root. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.1.2: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.2.0: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [README.md](../README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../LICENSE) (MIT) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict .` and `claude plugin validate --strict --profile directory .` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
-| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them). Run the check again on the day of submission. |
+| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them). Run the check again on the day of submission. |
 | Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |

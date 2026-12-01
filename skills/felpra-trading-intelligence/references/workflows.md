@@ -22,6 +22,7 @@ from the live response — this file carries no figures to quote.
 | "Where did it lose?" | W9 | 2 |
 | ChatGPT connector / Deep Research | W10 | 2 |
 | "Should I buy X?" / "What's X trading at?" | W11 | 1 (or 0) |
+| "What changed since yesterday?" / "어제랑 뭐가 달라졌어?" | W12 | 1 (+1) |
 
 Rule of thumb per extra call: the next call may answer *why* or *how reliable*, never *what*.
 
@@ -227,10 +228,14 @@ anchor dates — it does not show the forecasts are profitable."
 {"market_id": "crypto", "outcome": "loss", "limit": 20}   // get_trade_history
 ```
 
-Quote `metrics.cumulative_return_pct`, `mdd_pct`, `sharpe`, `totals.win_rate_pct` and
-`capital_model.type: synthetic_fixed_book` with `costs_included: false`. The synthetic 400-slot book
-is a modelling choice, not capital — say so. `account_type: "live"` returns an explicit no-data error;
-there is no real-money track record.
+Quote `full_data.windows` in its order: the `all_time` row first, then `trailing_90d` —
+`cumulative_return_pct`, `mdd_pct`, `closed_count` and `win_rate_pct` with each row's `start`–`end`
+— and name any method change in their `epochs_inside`. For "this year" use the `year_YYYY` row and
+say it is still running (`is_partial`). `metrics.sharpe` and the other ratios cover the requested
+window only. Give `capital_model.type: synthetic_fixed_book` with `costs_included: false`: the
+synthetic 400-slot book is a modelling choice, not capital — say so. A row with `status:
+insufficient_sample` is reported as too few trades, not left out. `account_type: "live"` returns an
+explicit no-data error; there is no real-money track record.
 
 ## W9 — Loss post-mortem (2 calls)
 
@@ -265,6 +270,34 @@ question unless the user asked for several documents.
   baseline, with `n`, and the statement that it is below/near baseline when it is.
 - **Prediction guarantees** — never promise accuracy; say how many cells are `skill_proven` right now
   (`get_system_card`, or `meta.skill_cells` in the brief) and let that number speak.
+
+---
+
+## W12 — What changed (1 call, +1 to explain one change)
+
+```json
+{"hours_back": 24}                       // first visit in this conversation
+{"since": "<next_cursor from before>"}   // a return visit: continue exactly where the last call stopped
+```
+
+`get_regime_changes` lists **confirmed** regime state changes only: the global macro regime, the
+8 macro categories, each market's structure regime, structure groups, and — with a Pro key and
+`symbols` — named symbols' daily regime labels. Each event gives `from`, `to`, `first_seen_at`,
+`confirmed_at`, `prior_state_days` and `base_rate` (how often the same change held for 3 days
+before — a state-persistence rate, **not** a hit rate; `insufficient_sample` under 10 cases).
+
+- An empty `events` list is a normal answer: say nothing changed, with `checked_through`.
+- A change is confirmed after it holds for 2 daily snapshots (3 for groups), so the feed lags
+  intraday moves by design. `include_provisional: true` adds changes not yet confirmed — label them
+  as unconfirmed.
+- To explain one change, call the matching context tool once (`get_macro_context`,
+  `get_group_context`, `get_market_context` or `get_symbol_context`) — `_next_actions` names it.
+- Describe what changed from what to what. Do not turn a change into an outlook or a trade idea.
+- Free keys see 72 hours and no symbol level; `gaps` says what the feed does not track (link
+  changes, the 1d macro risk reading).
+
+Answer skeleton: "{n} confirmed change(s) since {window.from}: {entity} {variable} {from} → {to}
+(confirmed {confirmed_at}, held before {prior_state_days} days; base rate {base_rate.value})."
 
 ---
 

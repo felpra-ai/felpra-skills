@@ -15,12 +15,37 @@ Quote the live response, and use these only to check that you are reading the ri
 | L1 signal skill | `get_system_card().track_record.signal_24h`, `skill_status` | (market, interval, regime) | majority class of the realized 24 h sign |
 | L2 structure | `get_structure_calibration`, `structure_reliability` | (market, group, interval, regime bucket) | majority class of the realized direction (3 classes) |
 | Macro predictions | `get_prediction_accuracy` | (category, target market, lag bucket) | `persistence_accuracy` (null model) and majority class |
-| L-E strategies | `get_strategy_leaderboard` | strategy id | 50% win rate, profit factor 1 |
+| L-E strategies | `get_strategy_leaderboard` (backtest / self-play, not paper) | strategy id | 50% win rate, profit factor 1 |
 | Paper trading | `get_performance_metrics`, `get_trade_history` | trade / book | nothing — realized results, costs excluded |
 
 Each surface has its own horizon. Do not mix them: a signal confidence is judged after 30 minutes,
 a signal's skill after 24 hours, a macro prediction after its `lag_hours`, a structure call after its
 interval.
+
+## Track-record windows
+
+Windows are fixed in advance and come in one order wherever they are served: `all_time` (from each
+ledger's own start), calendar years (`year_2026` stays `is_partial` until it closes on 2027-01-01),
+`trailing_90d`, `trailing_30d`. They are never chosen or sorted by result, and method changes are
+named inside them, not cut out (`window_policy`).
+
+- Row fields: `window_id`, `kind` (`all_time` · `calendar_year` · `calendar_month` · `trailing` ·
+  `custom`), `start` / `end` (inclusive, in `boundary_tz`), `is_partial`, `attribution` (the
+  timestamp that dates an item), `n`, `days`, `status`, `metrics`, `epochs_inside`.
+- `status`: `ok`; `insufficient_sample` — rates are `null` and `n` stays; `not_yet_available` — not
+  computed yet. Say which; never leave the row out.
+- Paper (`get_performance_metrics`, `full_data.windows`): KST close dates, each window rebased to 100
+  at its own start, rates `null` below 30 closed trades or 5 trading days. A `window_start` other than
+  the anchor adds a `custom` row, and any non-default window adds `reference_all_time` — quote it
+  next to the custom figure.
+- Signal 24 h and structure (`get_system_card`, `track_record.windows_summary`): UTC dates, per
+  market, rows as arrays in the order of `columns`. Signal windows other than `trailing_30d` are
+  listed under `not_yet_available` until day-grain snapshots exist. Structure windows exclude
+  NaN-scored rows and 1w/1M calls before 2026-07-28 (`definition`), which the 30-day cells include,
+  so the two need not match.
+- `epochs_inside` names method changes inside a window. The legend (`methodology_epochs`) gives each
+  change's date, `retroactive` when it was declared after the fact, its market when limited to one,
+  and a one-line summary. Mention the ones that touch the figure you quote.
 
 ## L1 — `confidence` vs `confidence_calibrated`
 
@@ -74,6 +99,13 @@ interval.
   a **day-clustered bootstrap (one-sided 95%)**. `skill_proven` requires beating baseline with
   n ≥ 200 and ≥ 15 distinct days; `no_skill` = it does not; `insufficient_sample` = too few judged
   signals. `edge = hit_rate − baseline`; `edge_ci_low` is the lower bound of that difference.
+- Since 2026-12-01 each system-card cell also carries `edge_ci_high` (the upper bound, same
+  bootstrap) and `anti` (`true` when `edge_ci_high < 0`): `no_skill` with `anti: true` means the cell
+  is reliably worse than its baseline, not just undetected — say so. Both are `null` on snapshots
+  computed before 2026-12-02. `signal_24h.bounds` states the definitions.
+- This baseline cannot separate a score that leans one way in a trending month from real skill, and
+  the cell definitions were not fixed before results were seen (the 2026-12-01 entry in
+  `corrections[]`). Treat cell statuses as descriptive; the pre-registered test below is the test.
 - Live state (2026-11-29): **0 of 15** signal-24 h cells are `skill_proven`; every market and interval
   is `no_skill`, with `edge` from −0.03 (US 1d) to −0.31 (crypto 15m). `get_system_card()` says this
   in its first sentence and lists all 21 weak spots worst-first.
@@ -85,7 +117,29 @@ interval.
     (`skill_gate`, `stablecoin_fiat`, `session_split`) and point to `get_market_context` instead.
   - **`get_strategy_leaderboard`** applies a served `metric_gate.min_trades = 30` (not the parameter's
     default 10) and withholds profit factors above 100 as unbounded; an empty `leaderboard` with
-    `meta.total_entries: 0` is a result.
+    `meta.total_entries: 0` is a result. Its rows are backtest / self-play results
+    (`meta.data_type: backtest_research`), the best of many tried strategies — not paper trading.
+
+## The pre-registered test — `signal_skill_prereg`
+
+`get_system_card().track_record.signal_skill_prereg` is a skill test whose definitions, statistics
+and decision points were committed before any evaluation result existed (`commit`,
+`committed_at_utc`, `document`).
+
+- Family A = daily cross-sectional rank IC of the combined score against the next-day return.
+  Family B = Peirce skill score of UP/DOWN calls. One cell per (family, market).
+- It tests `engine_version_under_test` (the corrected signal engine). Until that engine is serving
+  and its evaluation window has begun, every cell is `not_started` with `evaluation_start: null` —
+  this is the expected state, not an outage.
+- Statistics appear only at the checkpoints in `checkpoints_valid_days` (60 and 120 valid days),
+  inside `cells[*].checkpoints[]` (`statistic`, `ci_low`, `ci_high`, `final`). Between them the status
+  is `monitoring` and no number is served — by design, to avoid testing again and again until a good
+  day shows up. Do not estimate one from other tools.
+- Status after a checkpoint: `proven` (beat the bar), `not_detected` (did not), `anti` (reliably
+  worse). `final: true` = decided with the correction across all three markets.
+- How to say it: "Pre-registered test: {family} {market} — `{status}`, {valid_days} valid days, next
+  checkpoint at {next_checkpoint_valid_days}." Never present the descriptive 24 h cells as the
+  result of this test.
 
 ## `reliability` — same-bucket, 24 h
 
@@ -140,7 +194,8 @@ returns an explicit no-data error. `market: "all"` is a fixed 1/3 allocation acr
 `totals.win_rate_pct` is over all closed trades; `get_trade_history.stats.sum_of_trade_pct` is a plain
 sum of per-trade percent returns and is **not** a portfolio return (`stats.aggregation` says so).
 Live 2026-11-29 `all` book: cumulative −25.3%, annualized −47.2%, MDD −25.7%, Sharpe −8.05,
-41.8% win rate over 228,316 closed trades. Report it as it is; do not cherry-pick a book.
+41.8% win rate over 228,316 closed trades. `full_data.windows` gives the same book in the fixed
+windows above, `all_time` first. Report it as it is; do not cherry-pick a book or a window.
 
 ## Ledger integrity — the hash chain
 
@@ -240,6 +295,10 @@ Slots in braces come from the live response.
 - Track record: "Across {N} forecast cells, {edge_cells_total} beat their persistence null;
   {anti_predictive_cells_total} are anti-predictive; average hit {x} vs a {y} persistence baseline.
   Losses are published alongside wins."
+- Paper windows: "Simulated paper book, fees and taxes not included: since {all_time.start}
+  {cumulative_return_pct}% (MDD {mdd_pct}%, {closed_count} closed trades); last 90 days
+  ({trailing_90d.start}–{trailing_90d.end}) {cumulative_return_pct}%. {A method change on {date} falls
+  inside the 90-day window.}"
 - Integrity: "A {chain_length}-day SHA-256 chain, self-verified (`ok`), latest public anchor
   {latest_public_anchor.day} with a Wayback copy and an OpenTimestamps proof. Bitcoin timestamps fix
   history from {opentimestamps since} forward; earlier rows are reproducible but not externally
@@ -251,8 +310,10 @@ Slots in braces come from the live response.
 |---|---|
 | "Confidence 0.75 → 75% chance" | raw confidence is flat ~50%; `confidence_calibrated` is the bucket's past hit rate, and 0.43 there |
 | "Accuracy 65%" without a baseline | regimes are sticky; 65% can be below the majority class |
+| Quoting a skill figure for `signal_skill_prereg` between checkpoints | the test serves numbers only at 60 and 120 valid days; give `status` and `valid_days` |
 | Ranking symbols by `detail.signal_score` | policy B; no cell is `skill_proven`, so score order carries no measured meaning |
 | "1d signal, so next-day direction" | calibration judges every interval shortly after the signal (quote the response's own horizon), not at the next daily close |
+| Quoting only the window that looks best | windows are fixed in advance; give `all_time` first, then a recent window, each with dates and n |
 | "Publicly anchored since March" | git 2026-07-20, OpenTimestamps 2026-08-18; earlier history is reproducible-only |
 | "The book returned −958%" | that is a sum of per-trade percent returns, not a portfolio return |
 | Quoting a hit rate from before 2026-10-01 next to a current one | the macro label definition changed 2026-09-30 |

@@ -399,6 +399,51 @@
       "readOnlyHint": true,
       "destructiveHint": false
     },
+    "get_regime_changes": {
+      "required": [],
+      "params": {
+        "hours_back": {
+          "type": [
+            "integer"
+          ],
+          "enum": []
+        },
+        "include_provisional": {
+          "type": [
+            "boolean"
+          ],
+          "enum": []
+        },
+        "limit": {
+          "type": [
+            "integer"
+          ],
+          "enum": []
+        },
+        "market": {
+          "type": [
+            "string"
+          ],
+          "enum": []
+        },
+        "since": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "enum": []
+        },
+        "symbols": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "enum": []
+        }
+      },
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
     "get_resolved_predictions": {
       "required": [],
       "params": {
