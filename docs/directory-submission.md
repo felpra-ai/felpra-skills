@@ -31,7 +31,7 @@ of the same server.
 |---|---|---|
 | Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
 | Tool annotations | Ready | 22 tools on the free tier. Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
-| Authentication | Ready | No sign-in for 20 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
+| Authentication | Ready | No sign-in for 21 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
 | Name | Draft | [Listing copy](#listing-copy) |
 | One-liner | Draft | [Listing copy](#listing-copy) |
 | Description | Draft | [Listing copy](#listing-copy) |
@@ -136,7 +136,7 @@ portal. These notes are safe to share with reviewers:
 ```text
 1. Add https://api.felpra.ai/mcp as a custom connector. No account, email or API key is needed.
 2. If the FELPRA connect screen opens, choose "Connect free" (shown as "무료로 연결 · Connect free"). It creates a free connection with no key or personal details.
-3. All 21 listed tools work on the free plan. 20 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
+3. All 22 listed tools work on the free plan. 21 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
 4. Try: "How's the crypto market today?", "What does FELPRA show for NVDA?", "Check the integrity of FELPRA's prediction ledger."
 No test account or Pro key is needed: no listed tool requires one.
 ```
@@ -177,7 +177,7 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | Leave empty. The plugin is at the repository root. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.2.1: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.2.2: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [README.md](../README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../LICENSE) (MIT) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict .` and `claude plugin validate --strict --profile directory .` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
