@@ -4,7 +4,8 @@ Verified by `tools/list` and live `tools/call` against `https://api.felpra.ai/mc
 The server update of 2026-11-30 (new parameters `resolved_day`, `format` and `bias_filter`, and the
 response fields noted below) was checked the same day; the update of 2026-12-01 (track-record
 windows, `get_regime_changes`, the pre-registered skill test and the skill-cell bounds) against live
-responses on 2026-12-01.
+responses on 2026-12-01; the update of 2026-12-03 (the signal judgment horizon, the confidence
+definitions and frozen-input labels) against live responses on 2026-12-04.
 22 tools, all read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`).
 Only `get_account_status` needs a connected account; everything else works unauthenticated on the
 free tier.
@@ -39,6 +40,7 @@ Most "report" tools (`get_signals`, `get_daily_brief`, `explain_decision`, `get_
 | `_followup_questions_for_user[]` | optional suggested questions (predictions tools) |
 | `meta` | `data_type`, `execution`, `market_data`, `served_at`, `computed_at`, `computed_at_basis`, `data_as_of` (`data_as_of_by_market` on multi-market responses), `data_age_seconds`, `session_state`, `basis`, `cache`, `interpretation` |
 | `corrections[]`, `gaps[]` | on some report tools (system card, prediction accuracy): published methodology corrections and known data-quality gaps — read them before quoting older figures |
+| `score_interpretation`, `frozen_inputs` | beside signal values: the definitions of `confidence` (an indicator-quality heuristic) and `learned_confidence` (data sufficiency, marked `learned_data_sufficiency`); `frozen_inputs` (response top level, e.g. `explain_decision`) defines each input marked `frozen_old_definition` that the response contains (`state_prior_lift`, `position_prior`, state-cell tags in decision reasons) — recorded for comparison, they do not change the score |
 
 `meta.computed_at_basis` says what `computed_at` is: `response_assembled` on most tools (the serve
 time, not the data time), `latest signal bar`, or a `full_data` field. The data time is
@@ -84,7 +86,8 @@ cells come from its own latest snapshot, named in `snapshot_day_by_market`),
 status, valid_days, evaluation_start, checkpoints[], next_checkpoint_valid_days}` —
 `calibration-and-integrity.md`, "The pre-registered test"), `track_record.weak_spots[]` (worst
 first, nothing filtered), `track_record.total`, `start_here[]`, `plans{your_plan, free_includes,
-pro_adds[], how_to_get_pro}`, `field_definitions` (`meta`, `languages`, `track_windows`), and `corrections[]` when a methodology correction applies.
+pro_adds[], how_to_get_pro}`, `field_definitions` (`meta`, `languages`, `confidence`,
+`learned_confidence`, `track_windows`), and `corrections[]` when a methodology correction applies.
 `track_record.windows_summary{window_policy, as_of, signal_24h, structure, paper, methodology_epochs}`
 holds the fixed track-record windows (`calibration-and-integrity.md`, "Track-record windows"):
 `signal_24h` (market × `combined`) and `structure` (market, 1d/1w/1M pooled) each carry `grain`,
@@ -201,7 +204,8 @@ change_window_minutes}` (in the first 60 minutes after the crypto KST day bounda
 and `prev_day_change_pct`, the last completed day's change);
 `self.change_basis_note`; `self.market_regime{regime, score, as_of}`;
 `self.global_macro_regime{regime, score, as_of}`; `upstream` (its group, macro/ETF/basket instruments,
-symbols that move before it), `peers` (symbols that follow it), `news`; `gaps[]` (what is untracked,
+symbols that move before it), `peers` (symbols that follow it), `news` (the same headline within
+30 minutes is one row, its copies counted in `evidence.same_title_n`); `gaps[]` (what is untracked,
 stale or not applicable — `peers`/`downstream` are often empty for a single symbol by design);
 `skill{definition, cells}` with `edge_ci_low`; `reliability_definition`; `score_exposure_policy`.
 
@@ -254,10 +258,11 @@ the English FinBERT model cannot judge. Tags are pipeline rules, not measured ma
 | `limit` | int | `50` | max 500, clamped; the 32 KB payload budget trims before that |
 | `hours_back` | int | `24` | |
 
-`signals[]` rows: `symbol`, `interval`, `confidence` (raw), `confidence_calibrated`,
+`signals[]` rows: `symbol`, `interval`, `confidence` (raw — an indicator-quality heuristic,
+defined in `score_interpretation.confidence`), `confidence_calibrated`,
 `indicators{rsi, macd, mfi, atr, adx}`, `wave_phase`, `pattern_type`, `volatility`, `strength`,
-`strategy_match`, `reason` (Korean; its win-rate/confidence fragments are uncalibrated strategy
-internals — see `reason_uncalibrated_note`), `timestamp`, `timestamp_str`, `bias`, `skill_status`,
+`strategy_match`, `reason` (Korean; a win-rate or confidence fragment left in it is an uncalibrated
+strategy internal — `reason_uncalibrated_note` says so when one is present), `timestamp`, `timestamp_str`, `bias`, `skill_status`,
 `reliability{bucket, verdict, n}`, `warnings{}` (only flags that are true), `detail{signal_score,
 integrated_components}`. Plus `stats{total, positive_count, neutral_count, negative_count, db_count,
 detail{avg_score}}`, `returned`, `limit`, `truncated`, `total_available`,
@@ -293,7 +298,8 @@ reliability, detail}, role_intervals, role_intervals_note, hierarchy, combined, 
 `alignment_score` / `alignment_type` / `position_key` on the engine basis and the same three with a
 `_stage1` suffix on the final blended role scores, plus `engine_regime` and an `interpretation` text;
 `roles[*].bias` (score sign) and `roles[*].role_direction` (learned role direction) are different
-quantities.
+quantities. A state-cell tag in a decision reason (`상태셀L{n}+x`) is a frozen legacy adjustment of
+at most ±0.05 to the paper-trading threshold, crypto only since 2026-11-19; `frozen_inputs` defines it.
 
 ---
 
@@ -391,10 +397,12 @@ confidence accumulating since 2026-07-21). `snapshot_day`, `variant`,
 `markets{market: {snapshot_day, stale, intervals{iv: {buckets[{bucket, n, hits, observed_accuracy,
 baseline{method: "stated_confidence_midpoint", value}}], n_total, ece, quality{status, max_drop, note}}},
 all_intervals, all_intervals_excluding_withheld, withheld_intervals, observation_window_utc}}`,
-`meta{source, variant_note, realized_hit_definition, judgment_horizon, confidence_source,
-cell_quality_rule, aggregation_note, ece_method, sample_caveat, interpretation, policy_version}`.
-Judgment is **30 minutes after every signal, for every interval**, so a `1d`-interval cell is a
-30-minute outcome, not a day-ahead outcome. `meta.confidence_source` says which raw confidence the v1 buckets use: the value recorded when the
+`meta{variant_note, realized_hit_definition, judgment_horizon, confidence_definition,
+confidence_source, cell_quality_rule, aggregation_note, ece_method, sample_caveat, interpretation,
+policy_version}`. `verify_at` is 30 minutes after every signal, but 240m and 1d rows wait for a later
+bar of their own interval and expire 6.5 hours after the signal, so a `1d` cell measures a change over
+30 minutes to 6.5 hours, not a day-ahead outcome (`meta.judgment_horizon` has the full rule).
+`meta.confidence_source` says which raw confidence the v1 buckets use: the value recorded when the
 prediction was logged (from 2026-10-27), else the signal row's latest value.
 
 ### `get_structure_calibration`
@@ -415,7 +423,7 @@ win rates), `per_symbol_leaderboard[]` (the primary measured-edge surface),
 Empty `leaderboard` with `meta.total_entries: 0` means nothing cleared the gate — report that.
 These rows
 are strategy-search backtest and self-play results on historical bars, not paper trading
-(`meta.data_type: backtest_research`), and each row is the
+(`meta.data_type: backtest_research`; top-level `performance_basis: backtest_selfplay`), and each row is the
 best of many tried strategies: state that selection bias next to any win rate or profit factor you
 quote. Realized paper results are `get_performance_metrics`. Strategies on stablecoins are removed
 (`per_symbol_leaderboard_filter.removed_by.stablecoin_fiat`, inside `full_data`).

@@ -133,7 +133,10 @@ resolve it with `get_symbol_context` first.
   - `hierarchy.engine_regime` is not `regime_label` and not the market structure regime (SKILL.md,
     "Four things called regime").
 - `detail.score_trace` is the engine's internal arithmetic. Use it to say in words which stage moved
-  the score; do not relay learned weights or priors as if they were probabilities.
+  the score; do not relay learned weights or priors as if they were probabilities. Inputs marked
+  `frozen_old_definition` (`position_prior`, `state_prior_lift`; defined in `frozen_inputs`) are
+  legacy inputs recorded for comparison — they did not move the score, so do not cite them as a
+  reason. `stage2_combined.confidence` is learned confidence (data sufficiency), not certainty.
 - `include: ["history"]` adds `included.history{latest_signal, recent_history}`.
 - Add `get_group_context` (its sector) or `get_market_context` only if the user asks how the whole
   sector or market looks; that is the third call.

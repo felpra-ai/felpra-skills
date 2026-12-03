@@ -18,9 +18,9 @@ Quote the live response, and use these only to check that you are reading the ri
 | L-E strategies | `get_strategy_leaderboard` (backtest / self-play, not paper) | strategy id | 50% win rate, profit factor 1 |
 | Paper trading | `get_performance_metrics`, `get_trade_history` | trade / book | nothing — realized results, costs excluded |
 
-Each surface has its own horizon. Do not mix them: a signal confidence is judged after 30 minutes,
-a signal's skill after 24 hours, a macro prediction after its `lag_hours`, a structure call after its
-interval.
+Each surface has its own horizon. Do not mix them: a signal confidence is judged 30 minutes to
+6.5 hours after the signal (below), a signal's skill after 24 hours, a macro prediction after its
+`lag_hours`, a structure call after its interval.
 
 ## Track-record windows
 
@@ -49,23 +49,36 @@ named inside them, not cut out (`window_policy`).
 
 ## L1 — `confidence` vs `confidence_calibrated`
 
-- **`confidence`** (v1, the value on every signal row) is a **raw heuristic**, measured as flat ~50%
-  for crypto/KR. It is not a probability and not "how sure the model is". A v2 outcome-based shadow
-  confidence exists (`get_signal_calibration(variant="v2")`, accumulating since 2026-07-21, promoted
-  2026-08-20 to drive an internal wait-gate) but it is not what `get_signals` serves.
+- **`confidence`** (v1, the value on every signal row and what `min_confidence` filters on) is an
+  **indicator-quality heuristic** between 0 and 1: a fixed formula over the RSI zone, MACD, volume,
+  structure and pattern scores, momentum and volatility (`field_definitions.confidence` on the system
+  card; `score_interpretation.confidence` beside the values). It is not a probability, not a hit rate
+  and not a count of matched strategies, and it measured flat ~50% for crypto/KR. A v2 outcome-based
+  shadow confidence exists (`get_signal_calibration(variant="v2")`, accumulating since 2026-07-21,
+  promoted 2026-08-20 to drive an internal wait-gate) but it is not what `get_signals` serves.
+- **Learned confidence** is a different number: data sufficiency, min(1, matched strategies / 10),
+  or / 5 when only one of the two strategy sets matched. Combined rows carry it as
+  `score_trace.stage2_combined.confidence`; interval rows as `strategy_scores.confidence`,
+  `strategy_object_summary.confidence` and `confidence_breakdown.learned_confidence`, each marked
+  `learned_data_sufficiency` (`confidence_kind` / `learned_confidence_kind`). It is saturated near
+  1.0, so a 1.0 there says enough strategies matched — not that the call is certain.
 - **`confidence_calibrated`** is the **realized hit rate of signals in the same raw-confidence
   bucket**, isotonic (PAV) mapped from the daily calibration snapshot, with a market-level fallback
   when an interval lacks 200+ judged samples. `null` means "no measured mapping" — never fabricated,
   and it is `null` for intervals whose judgments are withheld as an artifact. Read it as "the past hit
   rate of that bucket", **not** as a forecast for this signal.
-- **Judgment horizon**: `verify_at = signal time + 30 minutes`, for **every** interval. A `1d`-interval
-  cell measures the 30-minute move after a 1d signal, not the next day. Bands: at the 30-minute
-  horizon the static per-interval table applies (e.g. `1d` = 1.0%); NEUTRAL hits iff |change| < band,
-  UP/DOWN are undecidable below the band, otherwise a hit iff direction matches.
-- Where a response states its own horizon (`headline[*].horizon`, `meta.judgment_horizon`,
-  `score_interpretation.confidence_calibrated`), quote that string. The calibration tool says 30
-  minutes for every interval; the entity-context interpretation text says "30 min to 6.5 h". Until the
-  two agree, do not assert one figure from memory.
+- **Judgment horizon**: `verify_at` is signal time + 30 minutes for every interval, but a row is
+  graded only once the latest bar of its own interval (combined rows: the timing interval) has started
+  after the signal, and a row still waiting 6.5 hours after the signal expires as undecidable and is
+  not counted. Intraday and combined rows are typically graded 30–46 minutes after the signal; crypto
+  `240m` rows wait for the next 240m bar (up to about 4 hours); `1d` rows are graded only if a new
+  daily bar began within 6.5 hours, so most `1d` rows expire. A `240m` or `1d` cell therefore measures
+  the change from the signal to a moment 30 minutes to 6.5 hours later — not that bar's close and not
+  the next day. Bands: the static per-interval table applies (e.g. `1d` = 1.0%); NEUTRAL hits iff
+  |change| < band, UP/DOWN are undecidable below the band, otherwise a hit iff direction matches.
+- Where a response states its own horizon (`meta.judgment_horizon`, `headline[*].horizon`,
+  `track_record.signal_calibration_30m.judgment`, `score_interpretation.confidence_calibrated`),
+  quote that string rather than this summary.
 - Worked example (BTC `combined`, snapshot): raw `confidence` 0.754 → `confidence_calibrated` 0.4301,
   i.e. 43% of past signals in the same raw-confidence bucket were right at the calibration horizon.
   Separately, `reliability` — cut on `signal_score`, not on confidence (`bucket_basis`) — read
@@ -279,6 +292,11 @@ Say these when someone asks whether the record can be trusted; leaving them out 
   from 2026-11-12..18 (≥ 23,186 KR, ≥ 51,688 US interval rows plus inherited combined rows) are in
   public calibration figures before that date, and figures from 2026-11-20 exclude identified
   placeholders (`placeholder_excluded_n`). Mention it whenever the cited window overlaps.
+- The 2026-12-03 correction changed descriptions, not numbers: 240m and 1d calibration cells had been
+  described as 30-minute outcomes, the two confidences were served without definitions, and
+  `state_prior_lift`, `position_prior` and the state-cell tags in decision reasons were shown without
+  saying their inputs are frozen. Those inputs now carry `frozen_old_definition`, defined once in the
+  response's `frozen_inputs`; they are recorded for comparison and do not change `signal_score`.
 - Version stamps worth quoting: `_value_signals.schema_version` (1.3), `get_prediction_accuracy.meta.
   schema_version` (1.2), `entity_context.v2`, `get_signals.policy_version` (2026-11-19-r1),
   `get_signal_calibration.full_data.meta.policy_version` (2026-11-19-r1), `recipe_version v1`.
@@ -312,7 +330,8 @@ Slots in braces come from the live response.
 | "Accuracy 65%" without a baseline | regimes are sticky; 65% can be below the majority class |
 | Quoting a skill figure for `signal_skill_prereg` between checkpoints | the test serves numbers only at 60 and 120 valid days; give `status` and `valid_days` |
 | Ranking symbols by `detail.signal_score` | policy B; no cell is `skill_proven`, so score order carries no measured meaning |
-| "1d signal, so next-day direction" | calibration judges every interval shortly after the signal (quote the response's own horizon), not at the next daily close |
+| "1d signal, so next-day direction" | a 1d cell measures the change 30 minutes to 6.5 hours after the signal, and most 1d rows expire ungraded; quote the response's own horizon |
+| "Learned confidence 1.0, so the engine is certain" | it is data sufficiency — enough strategies matched — and sits near 1.0 on most rows |
 | Quoting only the window that looks best | windows are fixed in advance; give `all_time` first, then a recent window, each with dates and n |
 | "Publicly anchored since March" | git 2026-07-20, OpenTimestamps 2026-08-18; earlier history is reproducible-only |
 | "The book returned −958%" | that is a sum of per-trade percent returns, not a portfolio return |
