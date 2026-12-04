@@ -180,6 +180,13 @@
         "macro"
       ],
       "params": {
+        "instrument": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "enum": []
+        },
         "limit": {
           "type": [
             "integer"
@@ -884,7 +891,7 @@
     }
   },
   "captured": {
-    "date": "2026-12-01",
+    "date": "2026-12-04",
     "source": "https://api.felpra.ai/mcp"
   }
 }

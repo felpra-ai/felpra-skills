@@ -5,7 +5,9 @@ The server update of 2026-11-30 (new parameters `resolved_day`, `format` and `bi
 response fields noted below) was checked the same day; the update of 2026-12-01 (track-record
 windows, `get_regime_changes`, the pre-registered skill test and the skill-cell bounds) against live
 responses on 2026-12-01; the update of 2026-12-03 (the signal judgment horizon, the confidence
-definitions and frozen-input labels) against live responses on 2026-12-04.
+definitions and frozen-input labels) against live responses on 2026-12-04, as was the update of
+2026-12-04 (`get_macro_context` `instrument`, the global summary's `overall_basis`,
+`validation.scope` in compact views).
 22 tools, all read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`).
 Only `get_account_status` needs a connected account; everything else works unauthenticated on the
 free tier.
@@ -95,8 +97,9 @@ holds the fixed track-record windows (`calibration-and-integrity.md`, "Track-rec
 and `epochs_inside`; `signal_24h` adds `not_yet_available{windows, reason}`, `structure` its
 `definition`; `paper` points to `get_performance_metrics` `full_data.windows`.
 Served from a server cache of about 15 minutes (`meta.cache.age_sec`); summary TTL 900 s, the same
-span. Call once per conversation when reliability or freshness is the question (SKILL.md), not before
-every answer.
+span, so a re-call inside it returns the same card. The server's instructions say
+"Start here: call `get_system_card` first": make it the first FELPRA call of a conversation, then
+reuse the card rather than calling it per answer (SKILL.md, "Before the first call").
 
 ### `get_daily_brief`
 | Param | Type | Default | Notes |
@@ -163,7 +166,9 @@ returned id is fetchable. Empty results carry a `note` about coverage, not an er
 
 ### `fetch`
 `id` (string, required) — `tool:{name}` (its full documentation), `resource:{uri}` (live data;
-`resource:market://global/summary` is the macro overview), or `signal:{market}:{symbol}`. Returns
+`resource:market://global/summary` is the macro overview: `full_data.overall{regime, score}`,
+`full_data.categories`, `full_data.updated_at` and, when it fits the response budget,
+`full_data.overall_basis` — W5 in `workflows.md`), or `signal:{market}:{symbol}`. Returns
 `id, title, text` (JSON string for resource/signal ids), `url`, `metadata{kind,uri,source}`. Use it in
 clients without MCP resource support (e.g. Gemini) instead of a resource read.
 
@@ -176,8 +181,8 @@ information in it; it does not change the response.
 
 All five also take `view` (`full` default | `compact`; any case). `compact` keeps `headline`, `meta`,
 `entity`, `resolution`, `self` (with `conflicts`), `gaps`, `skill` and `score_exposure_policy`, and at
-most 3 links per section in server order (`meta.sections` `returned` and `truncated` are updated), with
-each link's `evidence.validation` reduced to `status`, `verdict` and `tool`. It leaves out
+most 3 links per section in server order (`meta.sections` `returned` and `truncated` count this cut),
+with each link's `evidence.validation` reduced to `status`, `verdict`, `scope` and `tool`. It leaves out
 `reliability_definition`, `sentiment_policy`, `self.change_basis_note`, `self.event_proximity_note`,
 news `target.impact_method` and the methodology notes in `meta.interpretation`; the reading notes
 stay (score is not a probability, `confidence_calibrated` is not P(up), regime stage, how to read a
@@ -185,6 +190,12 @@ link, association is not cause, `market_wide`, `impact_level`, `gaps`). A `confl
 across intervals or links keeps its text once; later copies point to the first.
 `response_view{view, links_per_section, omitted[], full_view}` lists what was left out. Any other value
 returns `invalid_parameter` with `allowed_values`.
+
+The 32 KB response budget is applied after the view, to full and compact responses alike. When it
+shortens arrays it adds `payload_budget{truncated, over_budget, limit_bytes, bytes_before,
+bytes_after, trimmed[{path, returned, total_available}], truncated_note}`. `meta.sections` is not
+updated for that cut — it still counts the links from before it — so take the delivered count from
+`payload_budget.trimmed`.
 
 ### `get_symbol_context` — one stock or coin
 | Param | Type | Default |
@@ -204,7 +215,8 @@ change_window_minutes}` (in the first 60 minutes after the crypto KST day bounda
 and `prev_day_change_pct`, the last completed day's change);
 `self.change_basis_note`; `self.market_regime{regime, score, as_of}`;
 `self.global_macro_regime{regime, score, as_of}`; `upstream` (its group, macro/ETF/basket instruments,
-symbols that move before it), `peers` (symbols that follow it), `news` (the same headline within
+symbols that move before it; a `macro_instrument` link's `target.call` is the `get_macro_context`
+call scoped to that instrument), `peers` (symbols that follow it), `news` (the same headline within
 30 minutes is one row, its copies counted in `evidence.same_title_n`); `gaps[]` (what is untracked,
 stale or not applicable — `peers`/`downstream` are often empty for a single symbol by design);
 `skill{definition, cells}` with `edge_ci_low`; `reliability_definition`; `score_exposure_policy`.
@@ -229,10 +241,21 @@ Also returns `skill`, `structure_reliability`, `score_interpretation`, `score_ex
 ### `get_macro_context` — one macro factor
 `macro` (**required**: `bonds`, `commodities`, `credit`, `energy`, `forex`, `inflation`, `liquidity`,
 `vix`, a word such as `금리`, `달러`, `유가`, `변동성`, or an instrument such as `^VIX`, `HYG`,
-`DX-Y.NYB`), `limit` (8), `question`.
-`self{category, regime_avg, regime_dominant, instruments_tracked, per_interval{1M,1d,1w,…}{role,
-direction, regime_avg, regime_dominant, instruments, indicator_direction, risk_implication}}`;
-`downstream` = markets/stocks the instrument leads; `upstream` = macro categories linked to it.
+`DX-Y.NYB` — an instrument here selects its whole category), `limit` (8), `question`, `view`,
+`instrument` (optional: an id from `self.instruments`, such as `HG=F`, or its exact name as listed
+there, such as `구리`; narrows only the downstream symbol lead-lag links to that instrument, before
+`limit`).
+`self{category, regime_avg, regime_dominant, instruments_tracked, instruments[{id, name}],
+per_interval{1M,1d,1w,…}{role, direction, regime_avg, regime_dominant, instruments,
+indicator_direction, risk_implication}}`; with `instrument`, also `self.instrument_scope{input,
+status, applies_to, instrument, name, category, reason, call, candidates}` — `status` is `scoped`,
+`other_category` (with the right `call`), `ambiguous` (`candidates[]`, each with a `call`),
+`not_a_member` or `unavailable`, and anything but `scoped` returns no instrument links (a `gaps` row
+says so); `downstream` = the markets the engine assumes it affects (tuned priors, listed first) and
+the symbols its instruments lead, each symbol link with `target.call` — without `instrument`, one
+link per leading instrument (`evidence.lead_symbol`), so a stock can appear more than once;
+`upstream` = macro categories linked to it. The compact view keeps three downstream links and the
+market priors come first, so read instrument links in the full view.
 
 ### `get_news_context` — a news item or keyword
 `news` (**required**: a `news:…` id from another response, or a 2–60 character keyword matched

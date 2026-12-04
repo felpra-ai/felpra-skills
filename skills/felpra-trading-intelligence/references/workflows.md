@@ -4,10 +4,10 @@ Each recipe is the smallest chain that answers the question well. Budgets are ca
 a second call that re-serves the same cache costs quota, latency and context without changing the
 answer. Everything below assumes the free tier (1,500 calls/day) unless noted.
 
-Budgets count the calls a recipe needs. `get_system_card` is not part of any recipe: call it once per
-conversation when the question is about reliability or freshness, or before a multi-call answer if
-you hold no card, and reuse it for five minutes. Braces in the answer skeletons are slots to fill
-from the live response — this file carries no figures to quote.
+Budgets count the calls a recipe needs. They exclude the conversation's opening `get_system_card`
+call: make it once, before the first recipe, and reuse the card rather than calling it per question
+(SKILL.md, "Before the first call"). Braces in the answer skeletons are slots to fill from the live
+response — this file carries no figures to quote.
 
 | Question | Recipe | Calls |
 |---|---|---|
@@ -16,6 +16,8 @@ from the live response — this file carries no figures to quote.
 | "Why is X bullish / bearish?" | W3 | 2–3 |
 | "Which sectors are rotating?" | W4 | 2 |
 | "Is the macro backdrop risk-on?" | W5 | 1–2 |
+| "Why is the global backdrop risk-off?" | W5 | 1 |
+| "Does copper lead X?" / "구리가 삼성전자에 영향 줘?" | W5b | 1 (+1) |
 | "What does that news mean for markets?" | W6 | 1–2 |
 | "Is your track record real / tamper-proof?" | W7 | 2–3 |
 | "How did the paper book do?" | W8 | 2 |
@@ -168,7 +170,84 @@ structure hit rate vs its majority baseline — quote it with the number and its
 Macro regime labels describe the instrument's own direction, not the risk-asset direction;
 `risk_implication` in `per_interval` is the engine's mapping. `upstream` links in
 `get_market_context` are tuned priors (`evidence.kind: hypothesis`, `value_source: backtest_tuning`) —
-label them as priors, not findings.
+label them as priors, not findings. An instrument passed as `macro` (`^VIX`, `HG=F`) selects its whole
+category; to narrow the symbol links to that one instrument, pass it as `instrument` too (W5b).
+
+**"Why is the global backdrop risk-off?"** — one call: `fetch` with
+`{"id": "resource:market://global/summary"}` (or a read of the resource `market://global/summary`);
+parse `text`. The verdict is `full_data.overall` (`regime`, and `score`, a strength, not a
+probability). Stamp it with `full_data.updated_at`, when the summary was computed — `meta.data_as_of`
+is null here. `full_data.overall_basis` restores the verdict's inputs from the stored summary:
+
+- `status: "restored"` — quote `mean_stage` (the categories' regime stages averaged; 7 stages, 4 =
+  middle), `mean_sentiment` and `against` (categories leaning the other way). Categories with
+  `axis.impact_sign: -1` count in reverse (8 − stage, −sentiment): in the engine's mapping their rise
+  points toward risk-off. The thresholds and the `score` formula are not served, so do not derive
+  either from these means.
+- `status: "not_available"` or `"inconsistent"` — FELPRA could not restore inputs that reproduce the
+  verdict; give its `reason` and do not rebuild them from the categories.
+- No `overall_basis` — it is optional and is left out (after its `inputs`, then its `as_of`) when the
+  response nears its 32 KB budget. Say the basis was not included.
+
+The per-category states are in the same response (`full_data.categories.<category>`: `regime_avg`,
+`sentiment_avg`, `axis.impact_sign`) — say which lean toward risk-off and which do not. An average
+you compute from them yourself is your arithmetic, not a FELPRA figure: label it so, or leave it
+out. Call `get_macro_context` for one category only if the user asks about that category.
+
+Answer skeleton, when `overall_basis.status` is `"restored"`:
+
+> As of {full_data.updated_at, local time}: the engine's global macro regime is {overall.regime}
+> (score {overall.score}, a strength, not a probability). Its inputs, restored by FELPRA: average
+> regime stage {mean_stage} (4 = middle), average sentiment {mean_sentiment}; leaning the other way:
+> {against}. {disclaimer}
+
+With any other status, or no `overall_basis`, quote no inputs and build none:
+
+> As of {full_data.updated_at, local time}: the engine's global macro regime is {overall.regime}
+> (score {overall.score}, a strength, not a probability). FELPRA did not show the inputs behind it:
+> {its reason in plain words, or "the response left them out"}. {disclaimer}
+
+## W5b — One stock and one macro instrument (1 call, +1 on request)
+
+```json
+{"symbol": "005930", "market_id": "kr_stock"}      // get_symbol_context, full view
+{"macro": "commodities", "instrument": "HG=F"}      // get_macro_context, only on request (step 3)
+```
+
+1. `get_symbol_context` in the default full view. In `upstream`, a link with `target.type:
+   "macro_instrument"` and `target.id: "HG=F"` reads "005930 lags HG=F": copper's daily return led
+   the stock's by `lag_days` day(s). That link already answers "is copper linked to Samsung?": quote
+   `evidence.value` (ρ of the lagged daily returns), `n`, `lag_days`, `window` and `as_of`, and stop
+   there if that was the question.
+2. If the instrument is not among the links returned, say exactly that
+   (`meta.sections.upstream.truncated`), not that no link exists. A larger `limit` lengthens every
+   section, news included, and past 32 KB the response trims the link lists
+   (`payload_budget.trimmed`; `meta.sections` counts are taken before that trim).
+3. Only if the user asks what else copper leads: `get_macro_context` with the arguments in the link's
+   `target.call`, full view. `self.instrument_scope.status: scoped` narrows the symbol links in
+   `downstream` to that instrument, strongest first, before `limit`; `self`, `upstream`, `peers`,
+   the market priors and news stay category-wide. Any other status returns no instrument links —
+   relay its `reason` (and its `call` or `candidates`), not the whole category in their place. The
+   stock you started from may not be among the first `limit` links there; you already hold its link.
+
+How to say it:
+
+- One stored link, two readings: the stock side says `lags`, the instrument side `leads`, with the
+  same `value`, `n`, `lag_days`, `window` and `validation`. Quote it once.
+- It is an association of past returns, not a cause: say copper has moved first, not that it moves
+  or drives the stock — a shared driver can produce the same pattern.
+- `validation.scope` says what was tested: all stable cross-layer links in that market together,
+  not this link. `verdict: SIGNIFICANT` is about that pool; with `NOT_SIGNIFICANT`, present no link
+  as predictive.
+- Other sections can be empty for the same stock — `peers`, for example, with a `stale` gap. Report
+  the gap; do not fill it.
+- FELPRA serves no copper price.
+
+Answer skeleton:
+
+> Over {window} of daily returns, {stock} has lagged copper by {lag_days} day(s) at ρ={value}
+> (n={n}, as of {as_of}) — an association of past returns, not a cause. FELPRA's forward test
+> covers all such links in {market} together ({verdict}), not this one link. {disclaimer}
 
 ## W6 — News (1–2 calls)
 
