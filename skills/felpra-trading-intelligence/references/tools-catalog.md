@@ -162,7 +162,8 @@ without gaps or repeats. `meta.next_update_at` hints when to poll again.
 `query` (string, required). ChatGPT-connector discovery over the live surface: returns
 `results[{id,title,url}]` where `id` is `signal:{market}:{symbol}`, `tool:{name}` or `resource:{uri}`.
 Corpus rebuilt at most every 10 minutes; ticker/company names resolve to `signal:…` first. Every
-returned id is fetchable. Empty results carry a `note` about coverage, not an error.
+returned id is fetchable. Empty results carry a `note` about coverage, not an error. The corpus
+holds no news: for a topic or event, use `get_news_context`.
 
 ### `fetch`
 `id` (string, required) — `tool:{name}` (its full documentation), `resource:{uri}` (live data;
@@ -213,7 +214,10 @@ baseline_24h, baseline_kind, n, ci95, verdict, as_of}` and `detail.signal_score`
 `self.change{change_pct, change_basis, as_of, interval, prev_bar_date, close_basis, change_since,
 change_window_minutes}` (in the first 60 minutes after the crypto KST day boundary also `change_note`
 and `prev_day_change_pct`, the last completed day's change);
-`self.change_basis_note`; `self.market_regime{regime, score, as_of}`;
+`self.change_basis_note`; `self.event_proximity{event_type, event_at, time_precision, days_to_event,
+window, signal_as_of, pre_event_signal, source, …}` (only while a scheduled earnings or ex-dividend
+date is inside its volatility window; `self.event_proximity_note` explains it);
+`self.market_regime{regime, score, as_of}`;
 `self.global_macro_regime{regime, score, as_of}`; `upstream` (its group, macro/ETF/basket instruments,
 symbols that move before it; a `macro_instrument` link's `target.call` is the `get_macro_context`
 call scoped to that instrument), `peers` (symbols that follow it), `news` (the same headline within
@@ -258,11 +262,18 @@ link per leading instrument (`evidence.lead_symbol`), so a stock can appear more
 market priors come first, so read instrument links in the full view.
 
 ### `get_news_context` — a news item or keyword
-`news` (**required**: a `news:…` id from another response, or a 2–60 character keyword matched
-against titles and English titles), `days` (7, max 14; ignored for an id), `limit` (8), `question`.
-`self{keyword, match_fields, window_days, matches, last_match_at}`; `downstream` = market/symbol/topic
-tags with counts; `news[]` = matching items. `sentiment_policy` reports withheld items whose language
-the English FinBERT model cannot judge. Tags are pipeline rules, not measured market impact.
+`news` (**required**: an id from `news[].target.id` in another response, or a 2–60 character keyword
+matched against titles and English titles — an English keyword as whole words, a Korean one as any
+part of a title), `days` (7, max 14; ignored for an id), `limit` (8), `question`, `view`.
+For a keyword: `self{keyword, match_fields, window_days, matches, last_match_at}` (+ `entity_link`
+when the keyword names a company FELPRA links news to); for an id: `self{id, title, title_original,
+published_at, source, item_kind, sentiment_label, impact_level, event_type}`. `downstream` =
+market/symbol/topic tags with counts, market tags first; `news[]` = matching items (5 at the default
+`limit`, up to 30), each `target{id, type, item_kind, title, source, published_at}` with
+`sentiment_label` and `impact_level` on feed items — an item marked `item_origin: raw_tap` has
+neither, and no id this tool can open. No article text or URL is served. `sentiment_policy`, when
+present, reports withheld items whose language the English FinBERT model cannot judge. Tags are
+pipeline rules, not measured market impact.
 
 ---
 

@@ -214,6 +214,14 @@ With any other status, or no `overall_basis`, quote no inputs and build none:
 {"macro": "commodities", "instrument": "HG=F"}      // get_macro_context, only on request (step 3)
 ```
 
+A question about a commodity or other macro instrument can hold two parts; answer them apart. Its
+quote: FELPRA serves none (SKILL.md rule 1) — look it up separately and label it, or name a source.
+Its statistical links: the steps below, or step 3 alone, in the full view, when the question starts
+from the instrument ("what moves with it?"). Pass an `id` (or its exact `name`) from
+`self.instruments` as `instrument`; another spelling returns `not_a_member`, and that response still
+lists `self.instruments`, so one more call with the listed id is enough. Either way the links are
+associations of past returns, not causes.
+
 1. `get_symbol_context` in the default full view. In `upstream`, a link with `target.type:
    "macro_instrument"` and `target.id: "HG=F"` reads "005930 lags HG=F": copper's daily return led
    the stock's by `lag_days` day(s). That link already answers "is copper linked to Samsung?": quote
@@ -249,17 +257,37 @@ Answer skeleton:
 > (n={n}, as of {as_of}) — an association of past returns, not a cause. FELPRA's forward test
 > covers all such links in {market} together ({verdict}), not this one link. {disclaimer}
 
-## W6 — News (1–2 calls)
+## W6 — News, disclosures and events (1–2 calls)
 
 ```json
 {"news": "FOMC", "days": 7}          // keyword, 2–60 chars, matched against titles
 {"news": "news:73c8daaf1e3f93ee633e"} // a news id taken from another response
 ```
 
-`get_news_context`. Read `self.matches`, `downstream` (market/symbol/topic tags) and `gaps`
-("no matched item is tagged with an individual symbol…" is common). `impact_level` is a keyword rule,
-not measured impact; `sentiment_policy` explains withheld non-English items. Second call only if the
-user asks how a specific market is positioned — then `get_market_context`.
+`get_news_context` is the tool for news, disclosures and event or topic keywords. `search` finds
+tickers, companies, tools and resources; it does not look in news, so its empty result says nothing
+about news coverage. Read `self.matches` (titles with the keyword in `self.window_days`; `news[]`
+lists a few, counted in `meta.sections.news`), `downstream` (market, topic and symbol tags) and
+`gaps`. "No matched item is tagged with an individual symbol…" is common and means no symbol tag,
+not that no stock is affected. When the user asks which stocks are touched, use the full view:
+compact keeps three downstream links, and market tags come first. An English keyword matches whole
+words and a Korean one any part of a title, so an abbreviation and the full name find different
+items — say which you searched. `impact_level` is a keyword rule, not measured impact;
+`sentiment_policy`, when present, explains withheld non-English items. Second call only if the user
+asks how a specific market is positioned — then `get_market_context`.
+
+Quote only what an item carries: `title`, `source`, `published_at` and, on feed items,
+`sentiment_label` and `impact_level`. There is no article text and no URL — cite title, source and
+time, and add no text, URL or other news from elsewhere as FELPRA's. An item with
+`target.item_origin: raw_tap` has no id this tool can open. When the keyword names a company FELPRA
+links news to, `self.entity_link` says so and `_next_actions` points to `get_symbol_context`.
+
+A keyword count is not an event calendar. It cannot say whether or when a scheduled event happens:
+give the window and `self.last_match_at`, and infer no date from headlines. Few or no matches for an
+upcoming event mean the titles in the window did not use the term — not that the event is off, and
+not a coverage gap unless `gaps` says so. A symbol's own earnings or ex-dividend date is served
+separately: `self.event_proximity` in `get_symbol_context`, present only while the date is inside
+its volatility window.
 
 ## W7 — Trust audit (2–3 calls)
 

@@ -177,7 +177,7 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | Leave empty. The plugin is at the repository root. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.3.0: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.3.1: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [README.md](../README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../LICENSE) (MIT) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict .` and `claude plugin validate --strict --profile directory .` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
