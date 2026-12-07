@@ -9,9 +9,9 @@ Two comparisons, both against the server's tools/list:
    and the readOnlyHint / destructiveHint annotations, compared with tools/tools_list_baseline.json:
    the tools/list snapshot the current skill was written against.
 2. Catalog (mentions). Every tool has a "### `name`" section in
-   skills/felpra-trading-intelligence/references/tools-catalog.md, and every required parameter and
-   enum value of the tool is written in that section, in its group's introduction or in the
-   catalog's preamble (shared values such as the market ids are listed once at the top).
+   plugins/felpra/skills/felpra-trading-intelligence/references/tools-catalog.md, and every required
+   parameter and enum value of the tool is written in that section, in its group's introduction or
+   in the catalog's preamble (shared values such as the market ids are listed once at the top).
 
 Exit status: 0 = no differences; 1 = differences, listed; 2 = the check could not run.
 The script never edits the skill. Once the skill has been updated for a server change, refresh the
@@ -34,7 +34,8 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_URL = "https://api.felpra.ai/mcp"
-CATALOG = ROOT / "skills" / "felpra-trading-intelligence" / "references" / "tools-catalog.md"
+CATALOG = (ROOT / "plugins" / "felpra" / "skills" / "felpra-trading-intelligence" / "references"
+           / "tools-catalog.md")
 BASELINE = ROOT / "tools" / "tools_list_baseline.json"
 PROTOCOL = "2025-06-18"
 USER_AGENT = "felpra-check/1.0 (felpra-skills tools/check_drift.py)"

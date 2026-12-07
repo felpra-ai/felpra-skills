@@ -4,7 +4,7 @@ description: Market context and self-measured track record from FELPRA Trading I
 license: MIT
 metadata:
   author: FELPRA
-  version: "1.3.1"
+  version: "1.3.2"
 ---
 
 # FELPRA Trading Intelligence

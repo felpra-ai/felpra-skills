@@ -16,7 +16,8 @@ Status labels:
 
 1. **MCP connector**: the remote server `https://api.felpra.ai/mcp`. Anthropic's documentation asks
    for the server to be submitted as a connector even though the plugin references it.
-2. **Plugin bundle**: this repository, which holds the skill and points at the same server.
+2. **Plugin bundle**: the `plugins/felpra` folder of this repository, which holds the skill and
+   points at the same server.
 
 Submit both from the same Claude organization, so the portal can pair the two listings. The plugin's
 `.mcp.json` and the connector use the same URL, so people who add both see one set of tools.
@@ -27,6 +28,8 @@ of the same server.
 
 ## 1. MCP connector
 
+Submitted on 2026-12-07 with the values below (slug `felpra`); the listing is in review.
+
 | Item | Status | Value |
 |---|---|---|
 | Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
@@ -36,11 +39,11 @@ of the same server.
 | One-liner | Draft | [Listing copy](#listing-copy) |
 | Description | Draft | [Listing copy](#listing-copy) |
 | Categories (1 to 5) | Draft | Finance; Data & analytics (or Research). Pick the closest from the portal's list. |
-| Documentation URL | Ready | <https://felpra.ai/#connect> (how to connect, example questions and the tools they use). Install page for Claude: <https://felpra.ai/skill/>. Troubleshooting: the [README](../README.md#troubleshooting). |
+| Documentation URL | Ready | <https://felpra.ai/#connect> (how to connect, example questions and the tools they use). Install page for Claude: <https://felpra.ai/skill/>. Troubleshooting: the [plugin README](../plugins/felpra/README.md#troubleshooting). |
 | Privacy policy URL | Ready | <https://felpra.ai/privacy> (effective 2026-11-27; the same text is at <https://api.felpra.ai/privacy>) |
 | Terms | Ready | <https://felpra.ai/terms> |
 | Support contact | Ready | contact@felpra.ai (mail for felpra.ai is routed through Cloudflare Email Routing) |
-| Icon | Ready | The 512 × 512 PNG shown below, from this repository's assets folder. |
+| Icon | Ready | The 512 × 512 PNG shown below, kept beside the plugin manifest. The connector listing uses the same picture from <https://felpra.ai/images/opt/logo-512-dark.png>. |
 | URL slug | Draft | `felpra`. It cannot change after publication. |
 | Use cases | Draft | [Use cases](#use-cases) |
 | Company | Draft | [Company](#company) |
@@ -50,7 +53,7 @@ of the same server.
 | Allowed link URIs | Not needed | The server does not use `ui/open-link`. |
 | Carousel screenshots | Not needed | The server is not an MCP App. |
 
-![FELPRA listing icon, 512 × 512 PNG](../assets/icon.png)
+![FELPRA listing icon, 512 × 512 PNG](../plugins/felpra/.claude-plugin/icon.png)
 
 ### Listing copy
 
@@ -157,7 +160,7 @@ The portal lists seven acknowledgments, and all seven are required. The basis fo
 | AI media generation | None. No tool generates images, video or audio. |
 | Prompt injection | Each tool description says what the tool returns and when to call it. No description contains hidden or encoded text, tells Claude to call software outside FELPRA, or discourages it from using other tools. |
 | Conversation data collection | Tools take only the arguments they need: symbols, markets, intervals, dates, limits and keywords. Five context tools accept an optional `question` text; its text is not kept, and at most its length is recorded. The server reads no memory, chat history or user files and builds no user profiles. Request records are kept as the [privacy policy](https://felpra.ai/privacy) states. |
-| Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and this repository's [README](../README.md). |
+| Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and the [plugin README](../plugins/felpra/README.md). |
 
 **Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
 other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 22 tools are
@@ -174,14 +177,14 @@ disclaimer and the fields `is_investment_advice=false` and
 | Item | Status | Value |
 |---|---|---|
 | Repository | Ready | <https://github.com/felpra-ai/felpra-skills> (public) |
-| Plugin path | Ready | Leave empty. The plugin is at the repository root. |
+| Plugin path | Ready | `plugins/felpra`. Only that folder is submitted. The portal does not accept scripts from organizations that are not Verified, so the maintainer scripts in `tools/` stay outside it. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.3.1: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
-| README | Ready | [README.md](../README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
-| License | Ready | [LICENSE](../LICENSE) (MIT) and `"license": "MIT"` in `plugin.json` |
-| Local validation | Ready | `claude plugin validate --strict .` and `claude plugin validate --strict --profile directory .` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
-| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first. Run the check again on the day of submission. |
+| `plugin.json` | Ready | `felpra` 1.3.2: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| README | Ready | [plugins/felpra/README.md](../plugins/felpra/README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
+| License | Ready | [LICENSE](../plugins/felpra/LICENSE) (MIT, the same text as the repository's) and `"license": "MIT"` in `plugin.json` |
+| Local validation | Ready | `claude plugin validate --strict plugins/felpra` and `claude plugin validate --strict --profile directory plugins/felpra` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
+| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was. Run the check again on the day of submission. |
 | Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |
@@ -201,12 +204,13 @@ disclaimer and the fields `is_investment_advice=false` and
 
 - **What the plugin runs.** Nothing on the user's machine: there are no hooks, commands, agents or
   local servers. It contains one skill and one remote MCP server entry with a fixed `https://` URL.
-- **Maintainer scripts.** The scripts in `tools/` are for maintainers, and the plugin never runs
-  them. `build_zip.py` writes `dist/`. `check_drift.py` calls `initialize` and `tools/list` on
-  `https://api.felpra.ai/mcp`. `stage_site.py` copies a build into a local checkout of the felpra.ai
-  site. The README describes all three.
-- **Evaluation cases.** `skills/felpra-trading-intelligence/evals/` holds test cases for
-  `claude plugin eval`. They are plain text and stay out of the downloadable skill ZIP.
+- **Maintainer scripts.** The scripts in `tools/` are for maintainers. They are outside the
+  submitted folder (`plugins/felpra`), and the plugin never runs them. `build_zip.py` writes `dist/`.
+  `check_drift.py` calls `initialize` and `tools/list` on `https://api.felpra.ai/mcp`.
+  `stage_site.py` copies a build into a local checkout of the felpra.ai site. The repository README
+  describes all three.
+- **Evaluation cases.** `plugins/felpra/skills/felpra-trading-intelligence/evals/` holds test cases
+  for `claude plugin eval`. They are plain text and stay out of the skill ZIP offered on felpra.ai.
 - **Payments.** The skill's reference file on quotas mentions x402, a pay-per-call protocol. It
   records that x402 is not live on FELPRA and tells Claude not to send payment headers. If a metered
   mode is ever enabled, the skill requires the user to agree to a price ceiling before any paid call.

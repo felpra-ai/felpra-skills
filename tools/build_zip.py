@@ -10,7 +10,7 @@ The build fails (exit 1) unless:
   1. evals/ is left out of the ZIP;
   2. every entry starts with felpra-trading-intelligence/, SKILL.md is in it, and the folder name
      equals the `name` in SKILL.md (claude.ai does not recognise a SKILL.md at the ZIP root);
-  3. `version` in .claude-plugin/plugin.json equals `metadata.version` in SKILL.md.
+  3. `version` in plugins/felpra/.claude-plugin/plugin.json equals `metadata.version` in SKILL.md.
 
 The ZIP is reproducible: entries are sorted, timestamps and modes are fixed, entries are stored
 uncompressed and text files are written with LF line endings, so the bytes depend only on the
@@ -29,8 +29,9 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILL = "felpra-trading-intelligence"
-SKILL_DIR = ROOT / "skills" / SKILL
-PLUGIN_JSON = ROOT / ".claude-plugin" / "plugin.json"
+PLUGIN_DIR = ROOT / "plugins" / "felpra"  # the folder submitted to the directory; tools/ stays outside it
+SKILL_DIR = PLUGIN_DIR / "skills" / SKILL
+PLUGIN_JSON = PLUGIN_DIR / ".claude-plugin" / "plugin.json"
 DIST = ROOT / "dist"
 EXCLUDED_TOP = {"evals"}  # folders directly under the skill that stay out of the ZIP
 EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "__pycache__"}
@@ -127,7 +128,7 @@ def build() -> int:
     front = read_frontmatter(skill_md.read_text(encoding="utf-8"))
     skill_version = front.get("metadata.version")
     if not plugin_version:
-        raise BuildError(".claude-plugin/plugin.json has no version")
+        raise BuildError(f"{PLUGIN_JSON.relative_to(ROOT).as_posix()} has no version")
     if plugin_version != skill_version:
         raise BuildError(
             f"version mismatch: plugin.json {plugin_version!r} vs SKILL.md metadata.version "

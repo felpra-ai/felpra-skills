@@ -33,11 +33,12 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILL = "felpra-trading-intelligence"
-SKILL_MD = ROOT / "skills" / SKILL / "SKILL.md"
+PLUGIN_DIR = ROOT / "plugins" / "felpra"
+SKILL_MD = PLUGIN_DIR / "skills" / SKILL / "SKILL.md"
 DIST = ROOT / "dist"
 FRONT = ("---\n"
          "# Jekyll writes the body below unchanged at /skill/SKILL.md (a .md file would become HTML).\n"
-         "# The body is a byte copy of skills/felpra-trading-intelligence/SKILL.md from\n"
+         "# The body is a byte copy of plugins/felpra/skills/felpra-trading-intelligence/SKILL.md from\n"
          "# github.com/felpra-ai/felpra-skills; tools/stage_site.py writes this file.\n"
          "permalink: /skill/SKILL.md\n"
          "layout: null\n"
@@ -60,7 +61,7 @@ def main() -> int:
     parser.add_argument("--date", default=_dt.date.today().isoformat(), help="release date shown on the page")
     args = parser.parse_args()
 
-    version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    version = json.loads((PLUGIN_DIR / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     pinned_name = f"{SKILL}-{version}.zip"
     pinned, latest = DIST / pinned_name, DIST / f"{SKILL}.zip"
     if not pinned.is_file() or not latest.is_file():
