@@ -123,7 +123,7 @@ In **Customize > Plugins**, choose **Add > Add marketplace**, enter the address 
 .mcp.json                         the remote MCP server
 skills/felpra-trading-intelligence/
     SKILL.md, references/         the skill
-    evals/                        test cases for `claude plugin eval` (left out of the ZIP)
+    evals/                        test cases for the skill (left out of the ZIP)
 ```
 
 The plugin runs nothing on your machine: it has no hooks, commands, agents or local servers. The
