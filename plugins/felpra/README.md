@@ -87,24 +87,19 @@ Menu names change with product updates. For the current steps, and for which pla
 
 ### Claude Code
 
-```bash
-claude plugin marketplace add felpra-ai/felpra-skills
-claude plugin install felpra@felpra
+In Claude Code 2.1.292 or later, type this line in the prompt box:
+
+```text
+/plugin install felpra --marketplace felpra-ai/felpra-skills
 ```
 
-The connector and the skill are installed together. Claude Code 2.1.292 or later can also do it in
-one line:
+The connector and the skill are added together. On an earlier version, open the `/plugin` menu, add
+the marketplace `felpra-ai/felpra-skills` and pick **felpra** there.
 
-```bash
-claude plugin install felpra --marketplace felpra-ai/felpra-skills
-```
+### Add by repository address (claude.ai)
 
-To update later, run `claude plugin update felpra@felpra`.
-
-### Add by repository URL (claude.ai)
-
-In **Customize > Plugins**, choose **Add > Add marketplace** and enter
-`https://github.com/felpra-ai/felpra-skills`. Then install **felpra** from that marketplace.
+In **Customize > Plugins**, choose **Add > Add marketplace**, enter the address of this repository
+(`felpra-ai/felpra-skills` on GitHub) and pick **felpra** from that marketplace.
 
 ## Troubleshooting
 
