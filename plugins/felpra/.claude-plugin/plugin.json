@@ -7,7 +7,10 @@
   "homepage": "https://felpra.ai/skill",
   "repository": "https://github.com/felpra-ai/felpra-skills",
   "license": "MIT",
+  "keywords": ["finance", "market-data", "market-regime", "signals", "crypto", "korean-stocks", "us-stocks", "macro", "research"],
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://felpra.ai/privacy",
-  "termsOfServiceUrl": "https://felpra.ai/terms"
+  "termsOfServiceUrl": "https://felpra.ai/terms",
+  "documentationUrl": "https://felpra.ai/#connect",
+  "supportUrl": "mailto:contact@felpra.ai"
 }
