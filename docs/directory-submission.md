@@ -28,7 +28,8 @@ of the same server.
 
 ## 1. MCP connector
 
-Submitted on 2026-12-07 with the values below (slug `felpra`); the listing is in review.
+Submitted on 2026-12-07 with the values below (slug `felpra`). An automated scan asked for changes; the
+server's tool descriptions were revised and the listing was resubmitted on 2026-12-08. It is in review.
 
 | Item | Status | Value |
 |---|---|---|
@@ -158,8 +159,8 @@ The portal lists seven acknowledgments, and all seven are required. The basis fo
 | First-party API usage | The server runs on FELPRA's own domain (`api.felpra.ai`) and reads FELPRA's own data. The one public index it includes is listed under [Data handling](#data-handling). |
 | Financial transactions | See the paragraph below. |
 | AI media generation | None. No tool generates images, video or audio. |
-| Prompt injection | Each tool description says what the tool returns and when to call it. No description contains hidden or encoded text, tells Claude to call software outside FELPRA, or discourages it from using other tools. |
-| Conversation data collection | Tools take only the arguments they need: symbols, markets, intervals, dates, limits and keywords. Five context tools accept an optional `question` text; its text is not kept, and at most its length is recorded. The server reads no memory, chat history or user files and builds no user profiles. Request records are kept as the [privacy policy](https://felpra.ai/privacy) states. |
+| Prompt injection | Each tool description says what the tool returns and when it applies (revised on 2026-12-08: sentences about call order and about how to present results were removed). No description contains hidden or encoded text, tells Claude to call software outside FELPRA, or discourages it from using other tools. |
+| Conversation data collection | Tools take only the arguments they need: symbols, markets, intervals, dates, limits and keywords. The five context tools no longer list the optional `question` text (removed from the tool list on 2026-12-08); the server still accepts it from a client that holds an older tool list, does not keep its text, and at most records its length. The server reads no memory, chat history or user files and builds no user profiles. Request records are kept as the [privacy policy](https://felpra.ai/privacy) states. |
 | Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and the [plugin README](../plugins/felpra/README.md). |
 
 **Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
@@ -180,11 +181,11 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | `plugins/felpra`. Only that folder is submitted. The portal does not accept scripts from organizations that are not Verified, so the maintainer scripts in `tools/` stay outside it. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.3.2: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.3.3: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [plugins/felpra/README.md](../plugins/felpra/README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../plugins/felpra/LICENSE) (MIT, the same text as the repository's) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict plugins/felpra` and `claude plugin validate --strict --profile directory plugins/felpra` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
-| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was. Run the check again on the day of submission. |
+| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was; 1.3.3 (2026-12-08) to that day's update (the five context tools no longer list `question`, and tool descriptions were reworded — the skill's quote of the `get_system_card` description follows the new text). Run the check again on the day of submission. |
 | Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |

@@ -142,13 +142,6 @@
             "us_stock"
           ]
         },
-        "question": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
         "view": {
           "type": [
             "string"
@@ -199,13 +192,6 @@
           ],
           "enum": []
         },
-        "question": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
         "view": {
           "type": [
             "string"
@@ -232,13 +218,6 @@
         },
         "market": {
           "type": [
-            "string"
-          ],
-          "enum": []
-        },
-        "question": {
-          "type": [
-            "null",
             "string"
           ],
           "enum": []
@@ -275,13 +254,6 @@
         },
         "news": {
           "type": [
-            "string"
-          ],
-          "enum": []
-        },
-        "question": {
-          "type": [
-            "null",
             "string"
           ],
           "enum": []
@@ -757,13 +729,6 @@
             "us_stock"
           ]
         },
-        "question": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
         "symbol": {
           "type": [
             "string"
@@ -891,7 +856,7 @@
     }
   },
   "captured": {
-    "date": "2026-12-04",
+    "date": "2026-12-08",
     "source": "https://api.felpra.ai/mcp"
   }
 }

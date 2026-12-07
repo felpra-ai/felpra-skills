@@ -47,8 +47,8 @@ After installing, ask in your own words, for example:
   Those calls go to `https://api.felpra.ai/mcp`. The skill and the plugin contact no other service.
 - The free tier needs no account or key. It allows 1,500 calls per day per IP address and 60 per
   minute.
-- Some tools take an optional `question` text that FELPRA uses only for service analytics. The skill
-  does not put personal information in it.
+- The tools take only what they need to build a response: symbols, markets, intervals, dates, limits
+  and keywords. No tool asks for the full text of your question.
 - FELPRA does not serve prices. When you ask for a price, the skill has the agent use the web or
   market-data tools you already have, so that part of the question goes wherever those tools send it.
 - Privacy policy: <https://felpra.ai/privacy> · Terms: <https://felpra.ai/terms> ·

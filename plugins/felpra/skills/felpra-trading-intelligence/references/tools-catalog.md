@@ -177,8 +177,8 @@ clients without MCP resource support (e.g. Gemini) instead of a resource read.
 
 ## 2. Entity context (`entity_context.v2`)
 
-All five take a `question` string (optional) used only for service analytics — never put personal
-information in it; it does not change the response.
+None of the five lists a `question` argument: it was removed from the tool list on 2026-12-08 and
+never changed a response. Send only the arguments listed below.
 
 All five also take `view` (`full` default | `compact`; any case). `compact` keeps `headline`, `meta`,
 `entity`, `resolution`, `self` (with `conflicts`), `gaps`, `skill` and `score_exposure_policy`, and at
@@ -228,7 +228,7 @@ stale or not applicable — `peers`/`downstream` are often empty for a single sy
 ### `get_group_context` — sector, theme, ETF or index basket
 `group` (**required**: group id such as `kr_semiconductor`, `technology`, `broad_index`,
 `dominance`; a sector word such as `반도체`, `energy`; or an ETF ticker like `QQQ`), `market_id`,
-`limit` (8; members default 10), `question`.
+`limit` (8; members default 10).
 `self` carries `group_id`, `market`, `members`, `regime_dominant`, `regime_avg` (0–6 stage average),
 `direction_basis` (volume-weighted member regime stage — **not** a price return), and
 `per_interval{1d,1w,…}{role, direction, regime_avg, symbol_count, reliability{verdict,…}}`.
@@ -236,7 +236,7 @@ Also returns `skill`, `structure_reliability`, `score_interpretation`, `score_ex
 
 ### `get_market_context` — a whole market
 `market` (**required**: `crypto`/`kr_stock`/`us_stock` or a word such as `KR`, `국장`, `코스피`,
-`US`, `미장`, `나스닥`, `코인`), `limit` (8), `question`.
+`US`, `미장`, `나스닥`, `코인`), `limit` (8).
 `self{structure_regime{regime,score,as_of}, groups_tracked, global_macro_regime{regime,score,as_of}}`;
 `upstream` = macro categories with tuned `prior_sensitivity` (`evidence.kind: hypothesis`,
 `lag_hours`, `tuned_at`); `downstream` = its groups ordered by distance from the middle regime stage;
@@ -245,7 +245,7 @@ Also returns `skill`, `structure_reliability`, `score_interpretation`, `score_ex
 ### `get_macro_context` — one macro factor
 `macro` (**required**: `bonds`, `commodities`, `credit`, `energy`, `forex`, `inflation`, `liquidity`,
 `vix`, a word such as `금리`, `달러`, `유가`, `변동성`, or an instrument such as `^VIX`, `HYG`,
-`DX-Y.NYB` — an instrument here selects its whole category), `limit` (8), `question`, `view`,
+`DX-Y.NYB` — an instrument here selects its whole category), `limit` (8), `view`,
 `instrument` (optional: an id from `self.instruments`, such as `HG=F`, or its exact name as listed
 there, such as `구리`; narrows only the downstream symbol lead-lag links to that instrument, before
 `limit`).
@@ -264,7 +264,7 @@ market priors come first, so read instrument links in the full view.
 ### `get_news_context` — a news item or keyword
 `news` (**required**: an id from `news[].target.id` in another response, or a 2–60 character keyword
 matched against titles and English titles — an English keyword as whole words, a Korean one as any
-part of a title), `days` (7, max 14; ignored for an id), `limit` (8), `question`, `view`.
+part of a title), `days` (7, max 14; ignored for an id), `limit` (8), `view`.
 For a keyword: `self{keyword, match_fields, window_days, matches, last_match_at}` (+ `entity_link`
 when the keyword names a company FELPRA links news to); for an id: `self{id, title, title_original,
 published_at, source, item_kind, sentiment_label, impact_level, event_type}`. `downstream` =

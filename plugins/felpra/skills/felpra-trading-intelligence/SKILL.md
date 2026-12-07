@@ -4,7 +4,7 @@ description: Market context and self-measured track record from FELPRA Trading I
 license: MIT
 metadata:
   author: FELPRA
-  version: "1.3.2"
+  version: "1.3.3"
 ---
 
 # FELPRA Trading Intelligence
@@ -25,8 +25,8 @@ Endpoint `https://api.felpra.ai/mcp`; setup for any client is in `references/con
   `references/connect.md`. There is no "what FELPRA says" without a call — do not reconstruct one from
   the web or from this skill.
 - The first FELPRA call of a conversation is `get_system_card`. The server's instructions say
-  "Start here: call `get_system_card` first"; the tool's description says to call it
-  "first, before any other FELPRA tool, or when asked how reliable FELPRA is". Make that call once
+  "Start here: call `get_system_card` first"; the tool's description gives its use as
+  "at the start of a session with FELPRA, or when asked how reliable FELPRA is". Make that call once
   and reuse the card rather than calling it per question: it is current for
   `ai_summary_ttl_seconds` (900 s) after `ai_summary_generated_at`, and a re-call inside that span
   returns the same card. After that span, call it again only when the user asks how reliable FELPRA
