@@ -1,7 +1,7 @@
 # FELPRA Trading Intelligence — agent skill and MCP connector
 
 FELPRA gives AI agents market context for crypto, Korean stocks, US stocks and eight macro
-categories: regime, signal bias and its own measured track record. It gives context, not
+categories: regime, position map readings and a prediction ledger anyone can check. It gives context, not
 conclusions: no absolute prices, no buy or sell advice, no order placement. FELPRA is a public beta
 service run by an individual.
 

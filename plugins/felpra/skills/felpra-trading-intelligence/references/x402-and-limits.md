@@ -4,7 +4,7 @@ A FELPRA answer that costs three calls when one would do is a design error: it b
 per-IP quota, adds latency, and dilutes the answer with re-served cache. This file is the budgeting
 reference.
 
-## What is live right now (verified 2026-11-29)
+## What is live right now (verified 2026-12-22)
 
 | | Free (default) | Pro (`X-API-Key` or `Authorization: Bearer`) |
 |---|---|---|
@@ -19,12 +19,12 @@ Sources: `https://api.felpra.ai/pricing`, `https://api.felpra.ai/keys`,
 - Keys determine the rate-limit tier. Usage is attributed per key through a one-way fingerprint, the
   operator holds no payment details, and a leaked key is revoked and reissued on request.
 - **x402 is not live.** There is no `402 Payment Required` challenge, no payment header, no per-call
-  settlement endpoint, and no mention of x402 on `/pricing` or `/keys` as of 2026-11-29. Per-call
+  settlement endpoint, and no mention of x402 on `/pricing` or `/keys` as of 2026-12-22. Per-call
   stablecoin settlement for autonomous agents is the operator's stated direction, not an available
   feature. An agent must therefore **not** look for a 402 payment flow, must not send payment headers,
   and must not promise a user "the API will bill you per call". If a 402 ever appears, treat it as a
   non-payment error and report it exactly as returned.
-- No SLA on any tier (`get_system_card().status.sla: "none"`). Plan for degradation, not uptime
+- No SLA on any tier (`full_data.status.sla: "none"` on the system card). Plan for degradation, not uptime
   guarantees.
 
 ## How quota is counted
@@ -34,6 +34,9 @@ Sources: `https://api.felpra.ai/pricing`, `https://api.felpra.ai/keys`,
   schema refreshes are effectively free — discover tools, do not probe them with `tools/call`.
 - An errored call still reaches the server. A call that returns `truncated` or an empty section was
   paid for: re-calling with a wider `limit` usually pays twice for the same trim. Narrow instead.
+- A Pro tool called on the free plan returns HTTP 403 with `error_code: tier_blocked_pro`; an
+  operator-only tool returns `tier_blocked_internal`. Neither is worth a retry: answer from the tools
+  `tools/list` shows.
 - Only `get_account_status` needs a connected account; without one it returns HTTP 401
   `{"error_code": "account_required", "action": "connect_account", "retryable": true}`. Do not spend
   a call on it unless the user asks about their own plan or remaining quota.
@@ -55,16 +58,14 @@ quota is nearly spent.
 ## Respect the freshness TTL (the biggest saver)
 
 Each response states how long it may be reused. Re-calling the identical tool with identical
-arguments inside that window returns the same content for full price. Values as of 2026-11-30:
+arguments inside that window returns the same content for full price. Values as of 2026-12-22:
 
 | Tool | `ai_summary_ttl_seconds` / `data_freshness_seconds` |
 |---|---|
 | `get_signals` | 60 s |
 | `get_trade_history` | 30 s |
-| `get_ledger_integrity` | 120 s |
-| `get_performance_metrics` | 120 s |
-| `get_resolved_predictions` | 120 s |
-| `get_daily_brief`, `explain_decision`, `get_prediction_accuracy`, `get_signal_calibration`, `get_structure_calibration`, `get_strategy_leaderboard`, `get_active_predictions` | 300 s |
+| `get_ledger_integrity`, `get_resolved_predictions`, `get_regime_changes` | 120 s |
+| `get_daily_brief`, `explain_decision`, `get_active_predictions` | 300 s |
 | `get_system_card` | 900 s |
 
 `get_system_card` is served from a server cache of about 15 minutes (`meta.cache.age_sec`), the same
@@ -74,32 +75,32 @@ Entity-context tools (`get_symbol_context`, `get_group_context`, `get_market_con
 `get_macro_context`, `get_news_context`) carry no TTL field; they are assembled per request from
 cached sources — `meta.cache.hit` / `cache.age_sec` and `meta.computed_at` tell you how fresh the
 underlying computation is. For follow-up questions in the same session, reuse the earlier response
-while `meta.computed_at` is minutes old and say "as of {computed_at}" instead of calling again.
+while `meta.computed_at` is minutes old, with the data time it carries, instead of calling again.
 
-Also note the engine's own clocks: crypto signals recompute every 15 minutes, stock signals every
-5 minutes while the market is open (no new bars when closed), macro regimes daily. A call 30 seconds
-after the previous one cannot contain a newer cycle.
+Also note the engine's own clocks: the position map is recomputed every 15 minutes for crypto and
+every 5 minutes for stocks while the market is open (no new bars when closed), macro regimes daily. A
+call 30 seconds after the previous one cannot contain a newer cycle.
 
 ## Cost-optimal call patterns
 
 | Situation | Do | Don't |
 |---|---|---|
 | "How's the market?" | one `get_daily_brief` (all markets by default) | three market calls, or a whole-market `get_signals` scan |
-| One symbol | one `get_symbol_context` | `get_signals` + `explain_decision` + `get_market_context` for a "what's the state" question |
-| "Why?" | `explain_decision` once, `include: ["roles"]` | separate calls per interval |
-| Sector rotation | one `get_group_context`, plus `get_market_context` only if the market was asked about | one call per member symbol |
-| Scan many symbols | `get_signals` for the market, read `stats` + `latest_by_interval`, keep `limit` ≤ 50 | `limit: 500` — the ~32 KB payload budget trims anyway, so you pay for rows you never receive |
-| Trust audit | `get_prediction_accuracy` + `get_ledger_integrity` | adding calibration and leaderboard calls to the same answer |
+| One symbol | one `get_symbol_context` | `get_signals` + `get_market_context` on top for a "what's the state" question |
+| "Why?" | read `position_map.roles[].conditions` in the `get_symbol_context` response you hold | `explain_decision` — it describes the stopped engine |
+| Sector rotation | one `get_market_context` with `limit: 25` (its groups), plus `get_regime_changes` for what moved | one `get_group_context` per sector |
+| Scan many symbols | one `get_signals` for the market with `interval` and `bias_filter`, `limit` ≤ 50 | one `get_symbol_context` per symbol |
+| "Can I trust the record?" | `get_ledger_integrity`, plus `get_resolved_predictions` for rows or a recomputation | calling Pro tools on the free plan to see whether they answer |
 | Bulk prediction rows | page with `limit` 100–500 deliberately, follow `next_cursor` | fetching `limit: 500` "just in case" on every audit |
 | Repeating a question in a chat | reuse the cached answer inside its TTL | "refreshing" to look diligent |
 
-Budgets per question type are in the routing table in SKILL.md: a brief or one symbol is 1 call, a
-"why" or rotation answer 2–3, an audit 2–3. The system card, when needed, is one extra call per
+Budgets per question type are in the routing table in SKILL.md: a brief, one symbol or a "why" is 1
+call, a rotation or macro answer 1–2, a record check 1–3. The system card is one extra call per
 conversation.
 
-Planning arithmetic on the free tier: 1,500 calls/day ≈ 1,500 single-call answers, ≈ 500 "why"
-answers, or ≈ 500 audits. A single unlimited chat loop that re-calls `get_signals` every turn will exhaust the day
-in under an hour.
+Planning arithmetic on the free tier: 1,500 calls/day ≈ 1,500 single-call answers, or ≈ 500 record
+checks with a recomputation. A single unlimited chat loop that re-calls `get_signals` every turn will
+exhaust the day in under an hour.
 
 ## Multi-user and hosted-agent pitfalls
 
@@ -127,9 +128,9 @@ in under an hour.
 
 The skill should keep working unchanged in that world, with four extra rules:
 
-1. **Verify before paying.** Verification tools (`get_prediction_accuracy`, `get_ledger_integrity`,
-   `get_resolved_predictions`) are listed under the free plan today (`plans.free_includes`). Confirm
-   that still holds in the system card, then verify before spending. Run the cheap verification first, then decide whether the metered call is
+1. **Verify before paying.** The ledger tools (`get_active_predictions`, `get_resolved_predictions`,
+   `get_ledger_integrity`) are on the free plan today (`plans.free_includes`). Confirm that still
+   holds in the system card, look at the free evidence first, then decide whether the metered call is
    worth it.
 2. **One call, one answer.** With per-call pricing the Quick pattern is the default, and a Deep chain
    needs a reason the user would recognise.
@@ -144,8 +145,9 @@ The skill should keep working unchanged in that world, with four extra rules:
 
 | Capability | Free | Pro |
 |---|---|---|
-| Core context tools | yes | yes |
-| Verification tools (accuracy, predictions, ledger, calibration, leaderboard) | yes | yes |
+| Context tools, position map, news, regime changes (72 h / 720 h back) | yes | yes |
+| Prediction ledger (open and resolved predictions, daily hash chain) | yes | yes |
+| Measured hit-rate tables (macro prediction accuracy, signal and sector calibration, strategy leaderboard) | no | yes |
 | `get_trade_history` | closed trades, 24 h after close | real-time + live positions and decision logs |
 | Entity context links | only links that touch the requested entity | full correlation / lead-lag maps |
 | Bulk export of prediction → trade → outcome | no | yes |

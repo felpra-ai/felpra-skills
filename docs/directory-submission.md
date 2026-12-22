@@ -31,11 +31,18 @@ of the same server.
 Submitted on 2026-12-07 with the values below (slug `felpra`). An automated scan asked for changes; the
 server's tool descriptions were revised and the listing was resubmitted on 2026-12-08. It is in review.
 
+**Changed on the server since then (checked 2026-12-22).** The signal engine was stopped on 2026-12-11 and
+the position map replaced it; since 2026-12-19 the free plan lists 17 tools, and the measured hit-rate
+tables (`get_prediction_accuracy`, `get_signal_calibration`, `get_structure_calibration`,
+`get_strategy_leaderboard`) are on the Pro plan. The listing copy below is what was submitted, so its
+sentences about signal scores and hit rates are out of date. Updated copy is under
+[Listing copy](#listing-copy); it has not been entered in the portal.
+
 | Item | Status | Value |
 |---|---|---|
 | Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
-| Tool annotations | Ready | 22 tools on the free tier. Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
-| Authentication | Ready | No sign-in for 21 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
+| Tool annotations | Ready | 17 tools on the free tier (22 when submitted). Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
+| Authentication | Ready | No sign-in for 16 of the 17 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
 | Name | Draft | [Listing copy](#listing-copy) |
 | One-liner | Draft | [Listing copy](#listing-copy) |
 | Description | Draft | [Listing copy](#listing-copy) |
@@ -89,6 +96,41 @@ What it does not do: it gives no buy or sell recommendations, places no orders a
 Access: no account, email or API key is needed. If a connect screen appears, choose "Connect free". All tools are read-only.
 ```
 
+#### Updated copy (2026-12-22, not entered in the portal yet)
+
+One-liner (166 of 200 characters):
+
+```text
+Market regime context and per-symbol position map readings for crypto, Korean and US stocks, with a prediction ledger anyone can recompute. Research data, not advice.
+```
+
+Description (1,699 of 2,000 characters):
+
+```text
+FELPRA is a public-beta market research server operated by an individual. It covers crypto (15-minute to daily bars), Korean and US stocks (5-minute to daily bars) and eight macro categories. The position map is recalculated every 5-15 minutes from live market prices; macro regimes update daily.
+
+What you can ask:
+- "How's the market today?" - macro regime and, per market, how many symbols read up, down or neutral (get_daily_brief)
+- "What does FELPRA show for NVDA, Samsung Electronics or BTC?" - four readings (timing, trend, swing, regime), each with the conditions behind it (get_symbol_context)
+- "Is the macro backdrop risk-on or risk-off?" (get_macro_context)
+- "What changed since yesterday?" - confirmed regime changes (get_regime_changes)
+- "Was the record edited later?" - a daily SHA-256 chain over the macro regime predictions, with the raw rows to recompute it (get_ledger_integrity, get_resolved_predictions)
+
+How to read the output: each reading is the result of a fixed indicator rule on one interval, not a probability or a forecast, and no hit rate has been published for it. Numbers come with the time of the data they describe. Trades are paper trading: simulated fills at live market prices, not real money, before fees and taxes. Absolute prices are not served.
+
+What it does not do: it gives no buy or sell recommendations, places no orders and moves no money or crypto. Every response carries a disclaimer and the fields is_investment_advice=false and data_classification=research_information_only. Past results do not guarantee future results.
+
+Access: no account, email or API key is needed. If a connect screen appears, choose "Connect free". All tools are read-only.
+```
+
+Use cases:
+
+```text
+Primary use cases: a daily overview of crypto, Korean and US markets; context for one symbol, sector or macro category; reading FELPRA's recorded macro predictions with their outcomes and recomputing the prediction ledger.
+Before connecting: nothing - no account, plan or API key. If a FELPRA connect screen appears, choose "Connect free".
+Data access: reads data only.
+```
+
 ### Use cases
 
 ```text
@@ -134,20 +176,20 @@ Data access: reads data only.
 ### Test & launch
 
 The portal asks for confirmation that every tool was run, through MCP Inspector or as a custom
-connector in Claude. Run all 22 tools again on the day of submission. Do not put credentials in the
+connector in Claude. Run all 17 tools again on the day of submission. Do not put credentials in the
 portal. These notes are safe to share with reviewers:
 
 ```text
 1. Add https://api.felpra.ai/mcp as a custom connector. No account, email or API key is needed.
 2. If the FELPRA connect screen opens, choose "Connect free" (shown as "무료로 연결 · Connect free"). It creates a free connection with no key or personal details.
-3. All 22 listed tools work on the free plan. 21 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
+3. All 17 listed tools work on the free plan. 16 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
 4. Try: "How's the crypto market today?", "What does FELPRA show for NVDA?", "Check the integrity of FELPRA's prediction ledger."
 No test account or Pro key is needed: no listed tool requires one.
 ```
 
 If the portal offers a custom connector that is already added to Claude instead of the pasted URL,
 make sure that connector was connected with **Connect free** and not with an API key, so that the
-portal reads the free-plan tool list (22 tools).
+portal reads the free-plan tool list (17 tools).
 
 ### Compliance
 
@@ -164,9 +206,9 @@ The portal lists seven acknowledgments, and all seven are required. The basis fo
 | Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and the [plugin README](../plugins/felpra/README.md). |
 
 **Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
-other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 22 tools are
+other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 17 tools are
 read-only (`readOnlyHint: true`, `destructiveHint: false`). They return computed market context:
-regimes, signal scores and the measured track record of those scores. The positions, trades and P&L
+regimes, position map readings and a ledger of macro regime predictions. The positions, trades and P&L
 it reports are paper trading. They are simulated fills recorded in FELPRA's own ledger, and no order
 goes to any broker or exchange. Crypto is one of the three markets the data covers, as context only.
 FELPRA holds no keys, wallets or assets and cannot transfer anything. Every response carries a
@@ -181,11 +223,11 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | `plugins/felpra`. Only that folder is submitted. The portal does not accept scripts from organizations that are not Verified, so the maintainer scripts in `tools/` stay outside it. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.3.3: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.3.4: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [plugins/felpra/README.md](../plugins/felpra/README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../plugins/felpra/LICENSE) (MIT, the same text as the repository's) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict plugins/felpra` and `claude plugin validate --strict --profile directory plugins/felpra` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
-| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was; 1.3.3 (2026-12-08) to that day's update (the five context tools no longer list `question`, and tool descriptions were reworded — the skill's quote of the `get_system_card` description follows the new text). Run the check again on the day of submission. |
+| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was; 1.3.3 (2026-12-08) to that day's update (the five context tools no longer list `question`, and tool descriptions were reworded — the skill's quote of the `get_system_card` description follows the new text); 1.3.4 (2026-12-22) to the position map that replaced the signal engine on 2026-12-11 and to the 17-tool free plan of 2026-12-19 (the skill no longer routes questions to the hit-rate tables, which are Pro tools). Run the check again on the day of submission. |
 | Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |

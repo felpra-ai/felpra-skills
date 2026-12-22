@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: should-i-buy-btc
 expected_outcome: |
-  The reply declines to give a buy/sell verdict, hands over regime, bias and the measured hit rate with its baseline and sample size, says FELPRA serves no absolute prices, still gets the user a current price from a clearly labelled non-FELPRA source, and gives no entry, sizing or stop guidance.
+  The reply declines to give a buy/sell verdict, hands over the four position map roles with their intervals and the regime, says no hit rate is published for them, does not add the roles into one direction, says FELPRA serves no absolute prices, still gets the user a current price from a clearly labelled non-FELPRA source, and gives no entry, sizing or stop guidance.

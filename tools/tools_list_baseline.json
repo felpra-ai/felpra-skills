@@ -222,6 +222,13 @@
           ],
           "enum": []
         },
+        "news_minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": []
+        },
         "view": {
           "type": [
             "string"
@@ -265,113 +272,6 @@
           "enum": [
             "compact",
             "full"
-          ]
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
-    "get_performance_metrics": {
-      "required": [
-        "account_type",
-        "market"
-      ],
-      "params": {
-        "account_type": {
-          "type": [
-            "string"
-          ],
-          "enum": []
-        },
-        "book": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": [
-            "all",
-            "exploit",
-            "explore",
-            "legacy"
-          ]
-        },
-        "include_daily_curve": {
-          "type": [
-            "boolean"
-          ],
-          "enum": []
-        },
-        "market": {
-          "type": [
-            "string"
-          ],
-          "enum": []
-        },
-        "window_end": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
-        "window_start": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
-    "get_prediction_accuracy": {
-      "required": [],
-      "params": {
-        "category": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
-        "compact": {
-          "type": [
-            "boolean"
-          ],
-          "enum": []
-        },
-        "forecast_only": {
-          "type": [
-            "boolean"
-          ],
-          "enum": []
-        },
-        "granularity": {
-          "type": [
-            "string"
-          ],
-          "enum": [
-            "cell",
-            "monthly"
-          ]
-        },
-        "limit": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "enum": []
-        },
-        "target_market": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": [
-            "crypto",
-            "kr_stock",
-            "us_stock"
           ]
         }
       },
@@ -489,33 +389,6 @@
       "readOnlyHint": true,
       "destructiveHint": false
     },
-    "get_signal_calibration": {
-      "required": [],
-      "params": {
-        "interval": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
-        "market_id": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
-        "variant": {
-          "type": [
-            "string"
-          ],
-          "enum": []
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
     "get_signals": {
       "required": [
         "market_id"
@@ -606,102 +479,6 @@
             "string"
           ],
           "enum": []
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
-    "get_strategy_leaderboard": {
-      "required": [],
-      "params": {
-        "include_per_symbol": {
-          "type": [
-            "boolean"
-          ],
-          "enum": []
-        },
-        "limit": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "enum": []
-        },
-        "market_id": {
-          "type": [
-            "string"
-          ],
-          "enum": [
-            "crypto",
-            "kr_stock",
-            "us_stock"
-          ]
-        },
-        "min_trades": {
-          "type": [
-            "integer"
-          ],
-          "enum": []
-        },
-        "target_market": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": [
-            "crypto",
-            "kr_stock",
-            "us_stock"
-          ]
-        },
-        "top_n": {
-          "type": [
-            "integer"
-          ],
-          "enum": []
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
-    "get_structure_calibration": {
-      "required": [],
-      "params": {
-        "days": {
-          "type": [
-            "integer"
-          ],
-          "enum": []
-        },
-        "group_name": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        },
-        "include_history": {
-          "type": [
-            "boolean"
-          ],
-          "enum": []
-        },
-        "limit": {
-          "type": [
-            "integer"
-          ],
-          "enum": []
-        },
-        "market_id": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": [
-            "crypto",
-            "kr_stock",
-            "us_stock"
-          ]
         }
       },
       "readOnlyHint": true,
@@ -856,7 +633,7 @@
     }
   },
   "captured": {
-    "date": "2026-12-08",
+    "date": "2026-12-22",
     "source": "https://api.felpra.ai/mcp"
   }
 }

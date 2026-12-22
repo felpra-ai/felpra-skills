@@ -16,30 +16,32 @@ FELPRA is a public beta service run by an individual. It gives context, not conc
 
 FELPRA covers crypto, Korean stocks, US stocks and eight macro categories. It provides:
 
-- market regime, signal bias and lead-lag context, computed from live market data;
-- its own measured track record: past hit rates with their baselines and sample sizes,
-  calibration, and a daily hash chain over its macro regime predictions that anyone can recompute.
+- market regime and lead-lag context, computed from live market data;
+- a position map: for each symbol, four independent readings (timing, trend, swing, regime), each made
+  by a fixed indicator rule on its own interval. FELPRA has not published a hit rate for them yet;
+- a ledger of its macro regime predictions, each recorded before its outcome is known, with a daily
+  hash chain that anyone can recompute.
 
 With the skill, the agent:
 
 - makes the fewest FELPRA calls the question needs;
-- quotes a hit rate only together with its baseline and sample size;
+- gives the four readings as they are, without adding them into one verdict or implying a hit rate;
 - dates each number by the data's own timestamp, not by the time you asked;
 - reports an empty result as empty instead of filling the gap;
 - ends the answer with a one-line disclaimer.
 
 FELPRA does **not** provide absolute prices, buy or sell advice, or order placement. Positions,
 trades and P&L are paper trading (simulated, not real money). Nothing here is investment advice.
-The current track record, including its weak spots, is reported live by the `get_system_card` tool;
-this README does not quote numbers that change.
+Measured hit-rate tables are part of the Pro plan; the skill needs only the free plan. This README does
+not quote numbers that change.
 
 ## How to use it
 
 After installing, ask in your own words, for example:
 
 - "오늘 장 어때?" ("How's the market today?")
-- "Why does NVDA read bearish?"
-- "Is the track record tamper-evident?"
+- "Why does NVDA read down on the daily?"
+- "Was the prediction ledger edited later?"
 
 ## What data is sent, and where
 
@@ -105,7 +107,7 @@ In **Customize > Plugins**, choose **Add > Add marketplace**, enter the address 
 
 - **The agent answers without calling FELPRA.** Check that the FELPRA connector is enabled for the
   conversation and that the skill is loaded (in the Claude apps, turned on). Then ask about a
-  market, a symbol or FELPRA's track record.
+  market, a symbol or FELPRA's prediction ledger.
 - **A FELPRA connect screen appears.** Choose **Connect free**. It needs no account, email or API
   key. Only the `get_account_status` tool needs this step; the other tools work without it.
 - **A rate-limit error.** The free tier allows 1,500 calls per day per IP address and 60 per minute.
