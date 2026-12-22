@@ -29,14 +29,15 @@ of the same server.
 ## 1. MCP connector
 
 Submitted on 2026-12-07 with the values below (slug `felpra`). An automated scan asked for changes; the
-server's tool descriptions were revised and the listing was resubmitted on 2026-12-08. It is in review.
+server's tool descriptions were revised and the listing was resubmitted and published on 2026-12-08.
 
 **Changed on the server since then (checked 2026-12-22).** The signal engine was stopped on 2026-12-11 and
 the position map replaced it; since 2026-12-19 the free plan lists 17 tools, and the measured hit-rate
 tables (`get_prediction_accuracy`, `get_signal_calibration`, `get_structure_calibration`,
-`get_strategy_leaderboard`) are on the Pro plan. The listing copy below is what was submitted, so its
-sentences about signal scores and hit rates are out of date. Updated copy is under
-[Listing copy](#listing-copy); it has not been entered in the portal.
+`get_strategy_leaderboard`) are on the Pro plan. The first listing copy below is what was published on
+2026-12-08, so its sentences about signal scores and hit rates are out of date. The updated copy under
+[Listing copy](#listing-copy) and the 17-tool list were submitted as an edit on 2026-12-22. The published
+listing stays as it is until a reviewer approves the edit.
 
 | Item | Status | Value |
 |---|---|---|
@@ -96,7 +97,7 @@ What it does not do: it gives no buy or sell recommendations, places no orders a
 Access: no account, email or API key is needed. If a connect screen appears, choose "Connect free". All tools are read-only.
 ```
 
-#### Updated copy (2026-12-22, not entered in the portal yet)
+#### Updated copy (submitted for review on 2026-12-22)
 
 One-liner (166 of 200 characters):
 
@@ -268,7 +269,9 @@ disclaimer and the fields `is_investment_advice=false` and
   live when it is published: select **Publish**, and under the default setting an Anthropic reviewer
   then publishes it. Raise `version` in
   `plugin.json` and `metadata.version` in `SKILL.md` with every release, as the README's release
-  steps say.
+  steps say. The directory's automatic check refused version 1.3.3 on 2026-12-10 because plugin files
+  contain commands and settings file names. Version 1.3.4 still has some in `README.md` and
+  `references/connect.md`, so expect the same result until they are removed or an appeal is accepted.
 - **Pairing.** When both listings exist in the same organization, pair the plugin with the connector
   in the portal.
 - **Material changes.** The Directory Policy (3H) asks developers to tell Anthropic about material
