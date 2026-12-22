@@ -63,7 +63,7 @@ The five entity-context tools (`get_symbol_context`, `get_group_context`, `get_m
 (`position_map` on symbol and market context, `sentiment_policy` where news items were withheld).
 
 Every link in `upstream / peers / downstream / news` reads "entity, relation, target" and carries
-`relation`, `scope` (`direct` / `market_wide`), `evidence{kind: statistical|definitional|tag|hypothesis,
+`relation`, `scope` (`direct` / `market_wide`), `evidence{kind: statistical / definitional / tag / hypothesis,
 metric, value, n, as_of, source_table}` and often `target_observation`. `evidence.n` is the sample
 size for `statistical` links; `definitional` links are basket definitions with no sample;
 `hypothesis` links are tuned priors, not measurements.
@@ -100,7 +100,7 @@ it returns the same card. Make it the first FELPRA call of a conversation, then 
 
 `full_data` holds:
 
-- `macro_regime{regime` (`risk_on|neutral|risk_off`)`, regime_score` (0.5–1 strength of label
+- `macro_regime{regime` (`risk_on`, `neutral`, `risk_off`)`, regime_score` (0.5–1 strength of label
   agreement, not a probability)`, regime_signed` (−1..1)`, as_of, stale, unavailable_reason, total}`,
   with `categories` and `basis` in the full view.
 - `position_map_by_market.<market>{meta{as_of` (cycle time)`, basis, role_intervals, rule_version,
@@ -140,7 +140,7 @@ holds no news: for a topic or event, use `get_news_context`.
 `full_data.categories`, `full_data.updated_at` and, when it fits the response budget,
 `full_data.overall_basis` — W5 in `workflows.md`), or `signal:{market}:{symbol}` (the symbol's
 `current_basis` and `position_map`). Returns `id, title, text` (JSON string for resource/signal ids),
-`url`, `metadata`. Use it in clients without MCP resource support (e.g. Gemini) instead of a resource
+`url`, `metadata`. Use it in clients without MCP resource support (for example Gemini) instead of a resource
 read.
 
 ---
@@ -172,10 +172,10 @@ the delivered count from `payload_budget.trimmed`.
 `resolution.status` is `resolved`, `ambiguous` (with `candidates[]` each carrying a ready `call`
 string) or `not_covered` (with `note` listing supported markets/entity types). For a resolved symbol:
 
-- `position_map.roles[]` — one row per role: `role`, `interval`, `direction` (`UP|DOWN|NEUTRAL`),
-  `evidence_state` (`DIRECTIONAL|NEUTRAL|INSUFFICIENT` — read it first; an insufficient role still
+- `position_map.roles[]` — one row per role: `role`, `interval`, `direction` (`UP`, `DOWN`, `NEUTRAL`),
+  `evidence_state` (`DIRECTIONAL`, `NEUTRAL`, `INSUFFICIENT` — read it first; an insufficient role still
   shows `direction: "NEUTRAL"`), `conditions[]`, `evidence[{name, value}]`, `reason`
-  (`WEAK|FLAT_EVIDENCE|NO_EVIDENCE|null`), `path_reason`, `flags[]`, `bar{state, progress,
+  (`WEAK`, `FLAT_EVIDENCE`, `NO_EVIDENCE`, `null`), `path_reason`, `flags[]`, `bar{state, progress,
   bar_start_ts, bar_end_ts, …}`, `horizon_bars`, `rule_id`, `rule_version`, `as_of` and `decision_ts`
   (epoch seconds). `position_map.limits[]` states in Korean what a reading is not;
   `position_map.meta{decision_ts, data_as_of_by_role, basis, latest_cycle}`.
@@ -292,7 +292,7 @@ is alphabetical, not a ranking. `signals[]` is empty and `latest_by_interval` is
 
 ### `explain_decision`
 `market_id` (**required**, `crypto`/`kr_stock`/`us_stock`), `symbol` (**required**, a ticker or KRX
-code in any letter case), `include` (`["history","feedback","roles"]`, optional).
+code in any letter case), `include` (list of `history`, `feedback`, `roles`; optional).
 It described the stopped engine's decisions. `signal` is `null`, `recent_decisions` is empty,
 `meta.current_basis.status` is `unavailable`, and `included.history`, `included.feedback` and
 `included.roles` return that engine's last records with their dates. For why a symbol reads as it does
@@ -350,7 +350,7 @@ the latest day, ready to run.
 Closed simulated trades of the engine that stopped on 2026-12-11 (`meta.engine_status`); the free plan
 publishes a trade 24 hours after its close (`_meta.applied_limits`).
 `trades[]{symbol, action, profit_loss_pct, entry_timestamp, exit_timestamp, holding_duration,
-holding_time_str, exit_time_str, signal_pattern, …}` — **no entry or exit price**, returns only in
+holding_time_str, exit_time_str, signal_pattern, …}` — **no price at which a trade opened or closed**, returns only in
 percent. `stats{total_trades, wins, losses, win_rate, avg_pnl, sum_of_trade_pct, mean_trade_pct,
 aggregation}` with `stats_scope`: computed over the scanned set (latest 1,000 matching trades at most)
 after your filters, not over the returned rows. `total_available_is_lower_bound`. Beside `full_data`:
@@ -359,7 +359,7 @@ after your filters, not over the returned rows. `total_available_is_lower_bound`
 ### `get_account_status`
 No parameters. **Requires a connected account or API key**; without one the call returns HTTP `401`
 with `{"error": true, "error_code": "account_required", "action": "connect_account",
-"retryable": true, …}`. With an account: `full_data{principal: oauth|api_key, plan, usage{daily_limit,
+"retryable": true, …}`. With an account: `full_data{principal: oauth / api_key, plan, usage{daily_limit,
 daily_used, minute_limit, …}, account_id, connected_app}`. Use only when the user asks about their own
 plan or remaining quota.
 
@@ -391,5 +391,5 @@ plan does not list; with a Pro key, read their own descriptions.
 - Heaviest responses: `get_resolved_predictions` with `limit: 500` (about 35 KB for one canonical
   day), `get_symbol_context` and `get_macro_context` in the full view (up to the 32 KB budget),
   `get_ledger_integrity` with a large `days`. Each is one call, but it costs context window.
-- `view: "compact"` cuts the brief by a quarter and a market context to about half; a symbol with few
+- `view` = `compact` shortens the brief by a quarter and a market context to about half; a symbol with few
   stored links shrinks little.
