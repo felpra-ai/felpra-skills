@@ -128,8 +128,8 @@ Release steps:
    the plugin as current and users keep the old copy.
 2. Run `claude plugin validate --strict plugins/felpra`, `claude plugin validate --strict .` (the
    marketplace catalog), `sh tools/build_zip.sh` and `python3 tools/check_drift.py`. Keep commands and
-   setup steps out of `plugins/felpra/`: the directory's automatic check refuses them (the word list is
-   in [docs/directory-submission.md](docs/directory-submission.md), "After submitting").
+   setup steps out of `plugins/felpra/`: the directory's automatic check refuses them (see
+   [docs/directory-submission.md](docs/directory-submission.md), "After submitting").
 3. Push, tag the release with `claude plugin tag --push plugins/felpra`, then publish on
    felpra.ai/skill: `python3 tools/stage_site.py /path/to/site` (a checkout of the felpra.ai site)
    copies the ZIPs into its `skill/` folder (earlier pinned ZIPs stay), rewrites `SHA256SUMS`, writes

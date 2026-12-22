@@ -269,14 +269,17 @@ disclaimer and the fields `is_investment_advice=false` and
   live when it is published: select **Publish**, and under the default setting an Anthropic reviewer
   then publishes it. Raise `version` in
   `plugin.json` and `metadata.version` in `SKILL.md` with every release, as the README's release
-  steps say. The directory's automatic check refused versions 1.3.3 to 1.3.5 because
-  plugin files contain commands and settings file names. It matches words, so ordinary English counts
-  too: 1.3.5 was refused for `SKILL.md` and `tools-catalog.md`, which held no command, only "exit
-  price" and code spans that look like one. Version 1.3.6 rewords those. Keep these out of every file under `plugins/felpra/`: setup steps,
-  shell commands and words that are also shell commands ("cut", "alias", "exit"), package managers, `$`
-  variables, command-line options, names of settings files, "hooks", and bare links in angle
-  brackets. Setup steps belong in the repository README and on <https://felpra.ai/guide/>. The local
-  `claude plugin validate` advises adding an install line to the plugin README; leave it out.
+  steps say. The directory's automatic check has refused every version since 1.3.3
+  ("commands in the plugin's text"). Version 1.3.5 (2026-12-22) moved the commands, setup steps and
+  settings file names out of the plugin folder, and `README.md` and `connect.md` then passed.
+  `SKILL.md` and `references/tools-catalog.md` were still refused in 1.3.5 and 1.3.6, although they
+  hold no command, variable or character code; the portal names the files but not the text. The
+  portal says that the check matches words, can flag harmless text, and that an appeal is the way to
+  say so. A new commit on `main` closes an open appeal, so push nothing while one is open.
+  Keep commands, setup steps, package managers, `$` variables, command-line options and settings
+  file names out of every file under `plugins/felpra/`; they belong in the repository README and on
+  <https://felpra.ai/guide/>. The local `claude plugin validate` advises adding an install line to
+  the plugin README; leave it out.
 - **Pairing.** When both listings exist in the same organization, pair the plugin with the connector
   in the portal.
 - **Material changes.** The Directory Policy (3H) asks developers to tell Anthropic about material
