@@ -4,7 +4,7 @@ description: Market context from FELPRA Trading Intelligence, a remote MCP serve
 license: MIT
 metadata:
   author: FELPRA
-  version: "1.3.4"
+  version: "1.3.5"
 ---
 
 # FELPRA Trading Intelligence
@@ -16,7 +16,7 @@ What it offers is context and a checkable record, not a claim of edge — this s
 pass both on without inflating them.
 
 Public beta run by an individual: no SLA, paper trading only, `is_investment_advice: false`.
-Endpoint `https://api.felpra.ai/mcp`; setup for any client is in `references/connect.md`.
+The server address and the setup for any client are in `references/connect.md`.
 
 ## Before the first call
 
@@ -172,7 +172,7 @@ response:
   change is a percent move since the previous daily close. They can point opposite ways; do not explain
   one by the other.
 - `gaps[]` — what is untracked, stale, withheld or retired. "No link stored" is not "no relationship",
-  and neither is a link you did not receive — cut by `limit` or the compact view
+  and neither is a link you did not receive — dropped by `limit` or the compact view
   (`meta.sections.*.truncated`) or by the 32 KB budget (`payload_budget.trimmed`) — or one marked
   stale. Say which it is.
 - Lead-lag links (`relation: leads` / `lags`) — a correlation of past returns at a lag, not a cause.
@@ -246,7 +246,7 @@ response:
 | `references/tools-catalog.md` | the 17 free tools: parameters, defaults, returned fields, plan notes |
 | `references/calibration-and-integrity.md` | how the roles are computed, what is and is not measured, hash-chain verification — for "how is this computed" and record questions; a quick brief or symbol answer does not need it |
 | `references/x402-and-limits.md` | quota accounting, TTLs, degradation policy |
-| `references/connect.md` | connecting a client, or calling the endpoint without MCP |
+| `references/connect.md` | the server address, connecting a client, or calling the server without MCP |
 
 Written against server `2.0.0` as served to the free plan on 2026-12-22 (17 tools, position map rules
 `candle-roles/1`). If the live tool list or a response disagrees with these files, the live server is

@@ -13,23 +13,60 @@ This repository holds:
   **FELPRA MCP connector** at `https://api.felpra.ai/mcp`;
 - maintainer scripts in `tools/` and directory submission materials in `docs/`.
 
-**What it does, how to install it in any agent, what data is sent and troubleshooting are in the
-[plugin README](plugins/felpra/README.md).**
+**What it does, what data is sent and troubleshooting are in the
+[plugin README](plugins/felpra/README.md).** Installing it is below.
 
-## Quick install
+## Install
 
-Claude Code:
+Guides for each AI client, in Korean and English: <https://felpra.ai/guide/>.
+
+### Claude Code
+
+In Claude Code 2.1.292 or later, type this line in the prompt box:
+
+```text
+/plugin install felpra --marketplace felpra-ai/felpra-skills
+```
+
+Or from a terminal:
 
 ```bash
 claude plugin marketplace add felpra-ai/felpra-skills
 claude plugin install felpra@felpra
 ```
 
-claude.ai: in **Customize > Plugins**, choose **Add > Add marketplace** and enter
-`https://github.com/felpra-ai/felpra-skills`, then install **felpra**.
+The connector and the skill are added together.
 
-Any other agent that supports skills, and the Claude apps without the plugin: follow the
-[plugin README](plugins/felpra/README.md#install).
+### Claude (web, desktop, mobile)
+
+As a plugin: in **Customize > Plugins**, choose **Add > Add marketplace**, enter
+`https://github.com/felpra-ai/felpra-skills` and pick **felpra** from that marketplace.
+
+Or the two parts separately:
+
+1. **Connect the connector.** In **Customize > Connectors**, click **+ Add** → **Add custom
+   connector**. Enter a name (for example `FELPRA`) and the URL `https://api.felpra.ai/mcp`. The free
+   tier needs no sign-in.
+2. **Add the skill.** Get the skill ZIP file from <https://felpra.ai/skill>. In
+   **Customize > Skills**, click **+** → **Create skill** → **Upload a skill**, and choose that file.
+3. **Turn the skill on** and ask "오늘 장 어때?" ("How's the market today?").
+
+Menu names change with product updates. For the current steps, and for which plans and settings
+(such as code execution) skills need, see Anthropic's help:
+[Use skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) ·
+[Custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+### Any other agent that supports skills
+
+1. **Connect the server.** Add `https://api.felpra.ai/mcp` to your agent as a remote MCP server
+   (Streamable HTTP). The free tier needs no key. If your agent only starts local MCP commands,
+   bridge the URL with the configuration in the Connect section of <https://felpra.ai/#connect>.
+2. **Add the skill.** Copy the
+   [`felpra-trading-intelligence`](plugins/felpra/skills/felpra-trading-intelligence/) folder (the one
+   that holds `SKILL.md`) to the place your agent loads skills from. The same folder is offered as a
+   ZIP file at <https://felpra.ai/skill>.
+
+Where your agent keeps skills is in its own documentation.
 
 Privacy policy: <https://felpra.ai/privacy> · Terms: <https://felpra.ai/terms> ·
 Contact: contact@felpra.ai
@@ -90,7 +127,9 @@ Release steps:
    `metadata.version` in `SKILL.md` together. Without a version bump, `claude plugin update` reports
    the plugin as current and users keep the old copy.
 2. Run `claude plugin validate --strict plugins/felpra`, `claude plugin validate --strict .` (the
-   marketplace catalog), `sh tools/build_zip.sh` and `python3 tools/check_drift.py`.
+   marketplace catalog), `sh tools/build_zip.sh` and `python3 tools/check_drift.py`. Keep commands and
+   setup steps out of `plugins/felpra/`: the directory's automatic check refuses them (the word list is
+   in [docs/directory-submission.md](docs/directory-submission.md), "After submitting").
 3. Push, tag the release with `claude plugin tag --push plugins/felpra`, then publish on
    felpra.ai/skill: `python3 tools/stage_site.py /path/to/site` (a checkout of the felpra.ai site)
    copies the ZIPs into its `skill/` folder (earlier pinned ZIPs stay), rewrites `SHA256SUMS`, writes

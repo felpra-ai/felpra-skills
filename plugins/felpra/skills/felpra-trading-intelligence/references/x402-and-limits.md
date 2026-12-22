@@ -11,7 +11,7 @@ reference.
 | Key required | No | Yes |
 | Daily calls | 1,500 per **IP** | 50,000 per key |
 | Burst | 60 / minute | 200 / minute |
-| Price | $0 | Not published; **metered billing starts only after the operator's public SLA gate**; early access by email to `contact@felpra.ai` |
+| Price | Free | Not published; **metered billing starts only after the operator's public SLA gate**; early access by email to `contact@felpra.ai` |
 
 Sources: `https://api.felpra.ai/pricing`, `https://api.felpra.ai/keys`,
 `get_system_card().full_data.plans`, and the `X-RateLimit-*` headers on every response.

@@ -1,11 +1,11 @@
 # Tool catalog — FELPRA Trading Intelligence `2.0.0`
 
-The 17 tools the free plan lists, verified by `tools/list` and live `tools/call` against
-`https://api.felpra.ai/mcp` on 2026-12-22. All are read-only (`readOnlyHint: true`,
+The 17 tools the free plan lists, verified by `tools/list` and live `tools/call` on the public server
+on 2026-12-22. All are read-only (`readOnlyHint: true`,
 `destructiveHint: false`, `openWorldHint: false`). Only `get_account_status` needs a connected
 account; everything else works without sign-in.
 
-- Markets: `crypto`, `kr_stock`, `us_stock` (aliases `coin`, `kr`, `us`, any letter case are accepted
+- Markets: `crypto`, `kr_stock`, `us_stock` (`coin`, `kr`, `us` and any letter case are accepted
   wherever a market is expected).
 - Bars: crypto `15m / 30m / 240m / 1d`; KR and US `5m / 15m / 30m / 1d`.
 - Position map roles by interval: `timing`, `trend`, `swing`, `regime` = crypto `15m`, `30m`, `240m`,
@@ -62,7 +62,7 @@ The five entity-context tools (`get_symbol_context`, `get_group_context`, `get_m
 `downstream[]`, `news[]`, `gaps[]`, `disclaimer`, `_next_actions`, plus tool-specific blocks
 (`position_map` on symbol and market context, `sentiment_policy` where news items were withheld).
 
-Every link in `upstream / peers / downstream / news` reads `<entity> <relation> <target>` and carries
+Every link in `upstream / peers / downstream / news` reads "entity, relation, target" and carries
 `relation`, `scope` (`direct` / `market_wide`), `evidence{kind: statistical|definitional|tag|hypothesis,
 metric, value, n, as_of, source_table}` and often `target_observation`. `evidence.n` is the sample
 size for `statistical` links; `definitional` links are basket definitions with no sample;
@@ -95,7 +95,7 @@ it returns the same card. Make it the first FELPRA call of a conversation, then 
 ### `get_daily_brief`
 | Param | Type | Default | Notes |
 |---|---|---|---|
-| `market` | enum `all`·`crypto`·`kr_stock`·`us_stock` | `all` | aliases and any case accepted |
+| `market` | enum `all`·`crypto`·`kr_stock`·`us_stock` | `all` | short names and any case accepted |
 | `view` | enum `full`·`compact` | `full` | `compact` leaves out methodology text |
 
 `full_data` holds:
@@ -150,7 +150,7 @@ read.
 All five take `limit` (links per section, 8, max 50) and `view` (`full` default | `compact`; any
 case). `compact` keeps `headline`, `meta`, `entity`, `resolution`, `self`, `position_map` with its
 evidence, `gaps`, and at most 3 links per section in server order (`meta.sections` `returned` and
-`truncated` count this cut), with each link's `evidence.validation` reduced to `status`, `verdict`,
+`truncated` count this reduction), with each link's `evidence.validation` reduced to `status`, `verdict`,
 `scope` and `tool`. It leaves out `sentiment_policy`, `self.change_basis_note` and part of the
 methodology notes in `meta.interpretation`. `response_view{view, links_per_section, omitted[],
 full_view}` lists what was left out. Any other value returns `error_code: invalid_parameter`, with the
@@ -158,7 +158,7 @@ allowed values in `reason`.
 
 The 32 KB response budget is applied after the view. When it shortens arrays it adds
 `payload_budget{truncated, over_budget, limit_bytes, bytes_before, bytes_after, trimmed[{path,
-returned, total_available}], truncated_note}`. `meta.sections` is not updated for that cut, so take
+returned, total_available}], truncated_note}`. `meta.sections` is not updated for that trim, so take
 the delivered count from `payload_budget.trimmed`.
 
 ### `get_symbol_context` — one stock or coin
@@ -278,7 +278,7 @@ FinBERT model cannot judge. Tags and `impact_level` are pipeline rules, not meas
 | `interval` | enum `5m`·`15m`·`30m`·`240m`·`1d`·`combined` | `null` | names a role by its interval in that market; an interval the market does not have returns `invalid_interval`; `combined` belonged to the stopped engine |
 | `bias_filter` | enum `positive`·`neutral`·`negative` | `null` | with `interval`: keeps rows whose role reads `UP` / `NEUTRAL` / `DOWN` |
 | `limit` | int | `50` | rows returned, max 500; the 32 KB budget may trim before that |
-| `coin` | string | `null` | legacy alias of `symbol` |
+| `coin` | string | `null` | older name for `symbol` |
 | `action_filter` | enum `buy`·`sell`·`hold` | `null` | acts on the stopped engine's rows only |
 | `min_score` / `min_confidence` | number | `null` | act on the stopped engine's rows only |
 | `hours_back` | int | `24` | acts on the stopped engine's rows only |
