@@ -39,17 +39,22 @@ tables (`get_prediction_accuracy`, `get_signal_calibration`, `get_structure_cali
 [Listing copy](#listing-copy) and the 17-tool list were submitted as an edit on 2026-12-22. The published
 listing stays as it is until a reviewer approves the edit.
 
+**Changed again on 2026-12-25.** Trade history, paper-trading positions, decision logs, the strategy
+leaderboard and bulk export are offered on no public plan any more, so the free plan lists 16 tools
+(`get_trade_history` is gone). The edit submitted on 2026-12-22 still carries the 17-tool list and a
+sentence about paper trades; see the note under the updated copy.
+
 | Item | Status | Value |
 |---|---|---|
 | Server URL | Ready | `https://api.felpra.ai/mcp` (Streamable HTTP, HTTPS on port 443) |
-| Tool annotations | Ready | 17 tools on the free tier (22 when submitted). Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
-| Authentication | Ready | No sign-in for 16 of the 17 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
+| Tool annotations | Ready | 16 tools on the free tier (17 in the edit of 2026-12-22, 22 when first submitted). Every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false` (also `idempotentHint: true`, `openWorldHint: false`). Names are at most 25 characters. |
+| Authentication | Ready | No sign-in for 15 of the 16 tools. `get_account_status` asks for sign-in (OAuth 2.1 with PKCE). See [Authentication](#authentication). |
 | Name | Draft | [Listing copy](#listing-copy) |
 | One-liner | Draft | [Listing copy](#listing-copy) |
 | Description | Draft | [Listing copy](#listing-copy) |
 | Categories (1 to 5) | Draft | Finance; Data & analytics (or Research). Pick the closest from the portal's list. |
 | Documentation URL | Ready | <https://felpra.ai/#connect> (how to connect, example questions and the tools they use). Install page for Claude: <https://felpra.ai/skill/>. Troubleshooting: the [plugin README](../plugins/felpra/README.md#troubleshooting). |
-| Privacy policy URL | Ready | <https://felpra.ai/privacy> (effective 2026-11-27; the same text is at <https://api.felpra.ai/privacy>) |
+| Privacy policy URL | Ready | <https://felpra.ai/privacy> (effective 2026-12-25) |
 | Terms | Ready | <https://felpra.ai/terms> |
 | Support contact | Ready | contact@felpra.ai (mail for felpra.ai is routed through Cloudflare Email Routing) |
 | Icon | Ready | The 512 × 512 PNG shown below, kept beside the plugin manifest. The connector listing uses the same picture from <https://felpra.ai/images/opt/logo-512-dark.png>. |
@@ -124,6 +129,9 @@ What it does not do: it gives no buy or sell recommendations, places no orders a
 Access: no account, email or API key is needed. If a connect screen appears, choose "Connect free". All tools are read-only.
 ```
 
+Since 2026-12-25 the sentence "Trades are paper trading: ..." in this copy no longer applies, because no
+public plan serves trades. In the next edit, replace it with "Paper-trading records are not provided."
+
 Use cases:
 
 ```text
@@ -177,20 +185,20 @@ Data access: reads data only.
 ### Test & launch
 
 The portal asks for confirmation that every tool was run, through MCP Inspector or as a custom
-connector in Claude. Run all 17 tools again on the day of submission. Do not put credentials in the
+connector in Claude. Run all 16 tools again on the day of submission. Do not put credentials in the
 portal. These notes are safe to share with reviewers:
 
 ```text
 1. Add https://api.felpra.ai/mcp as a custom connector. No account, email or API key is needed.
 2. If the FELPRA connect screen opens, choose "Connect free" (shown as "무료로 연결 · Connect free"). It creates a free connection with no key or personal details.
-3. All 17 listed tools work on the free plan. 16 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
+3. All 16 listed tools work on the free plan. 15 work without any sign-in; get_account_status reports the plan of a connected session and asks for the connect step otherwise, by design.
 4. Try: "How's the crypto market today?", "What does FELPRA show for NVDA?", "Check the integrity of FELPRA's prediction ledger."
 No test account or Pro key is needed: no listed tool requires one.
 ```
 
 If the portal offers a custom connector that is already added to Claude instead of the pasted URL,
 make sure that connector was connected with **Connect free** and not with an API key, so that the
-portal reads the free-plan tool list (17 tools).
+portal reads the free-plan tool list (16 tools).
 
 ### Compliance
 
@@ -207,11 +215,11 @@ The portal lists seven acknowledgments, and all seven are required. The basis fo
 | Public documentation | <https://felpra.ai/#connect>, <https://felpra.ai/skill/>, the [privacy policy](https://felpra.ai/privacy), the [terms](https://felpra.ai/terms) and the [plugin README](../plugins/felpra/README.md). |
 
 **Financial transactions.** FELPRA has no function that places orders, moves money, cryptocurrency or
-other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 17 tools are
+other assets, connects to brokerage, exchange or wallet accounts, or takes payments. All 16 tools are
 read-only (`readOnlyHint: true`, `destructiveHint: false`). They return computed market context:
-regimes, position map readings and a ledger of macro regime predictions. The positions, trades and P&L
-it reports are paper trading. They are simulated fills recorded in FELPRA's own ledger, and no order
-goes to any broker or exchange. Crypto is one of the three markets the data covers, as context only.
+regimes, position map readings and a ledger of macro regime predictions. It provides
+no positions, trades or P&L. FELPRA's own paper trading is a simulation, and no order goes to any
+broker or exchange. Crypto is one of the three markets the data covers, as context only.
 FELPRA holds no keys, wallets or assets and cannot transfer anything. Every response carries a
 disclaimer and the fields `is_investment_advice=false` and
 `data_classification=research_information_only`.
@@ -224,11 +232,11 @@ disclaimer and the fields `is_investment_advice=false` and
 | Plugin path | Ready | `plugins/felpra`. Only that folder is submitted. The portal does not accept scripts from organizations that are not Verified, so the maintainer scripts in `tools/` stay outside it. |
 | Branch or tag | Ready | Leave empty to follow the default branch, `main`. |
 | GitHub connection | Missing | Connect GitHub on claude.ai in the submitting organization with an account that can push to the repository. Setting up the push webhook needs admin access to the repository. |
-| `plugin.json` | Ready | `felpra` 1.3.6: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
+| `plugin.json` | Ready | `felpra` 1.3.7: `displayName`, `description`, `author`, `homepage`, `repository`, `license`, `icon`, `privacyPolicyUrl`, `termsOfServiceUrl` |
 | README | Ready | [plugins/felpra/README.md](../plugins/felpra/README.md): what it does, how to use it, what data is sent and where, install, troubleshooting. Far more than the 40 words required outside code blocks. |
 | License | Ready | [LICENSE](../plugins/felpra/LICENSE) (MIT, the same text as the repository's) and `"license": "MIT"` in `plugin.json` |
 | Local validation | Ready | `claude plugin validate --strict plugins/felpra` and `claude plugin validate --strict --profile directory plugins/felpra` pass (Claude Code 2.1.332). The portal's **Validate** runs more checks than these. |
-| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was; 1.3.3 (2026-12-08) to that day's update (the five context tools no longer list `question`, and tool descriptions were reworded — the skill's quote of the `get_system_card` description follows the new text); 1.3.4 (2026-12-22) to the position map that replaced the signal engine on 2026-12-11 and to the 17-tool free plan of 2026-12-19 (the skill no longer routes questions to the hit-rate tables, which are Pro tools). Run the check again on the day of submission. 1.3.5 and 1.3.6 (2026-12-22) only reword: commands and setup steps left the plugin folder, and no rule or recipe changed. |
+| Skill matches the live server | Ready | `python3 tools/check_drift.py` exits 0. Version 1.1.0 (2026-11-30) brought the skill up to that day's server update (`get_resolved_predictions` `resolved_day` and `format`, `get_signals` `bias_filter`, and the response fields that came with them); 1.2.0 (2026-12-01) to that day's update (`get_regime_changes`, track-record windows, the pre-registered skill test and the skill-cell bounds — apart from the new tool, response fields only, so the drift check alone does not show them); 1.2.1 to the 2026-12-03 update (the signal judgment horizon, the confidence definitions and frozen-input labels — response fields only); 1.3.0 to the 2026-12-04 update (`get_macro_context` `instrument`, the global summary's `overall_basis` and `validation.scope` in compact views — apart from the new parameter, response fields only) and to the server's instruction to call `get_system_card` first; 1.3.2 (2026-12-07) moved the plugin into `plugins/felpra` and left the skill text as it was; 1.3.3 (2026-12-08) to that day's update (the five context tools no longer list `question`, and tool descriptions were reworded — the skill's quote of the `get_system_card` description follows the new text); 1.3.4 (2026-12-22) to the position map that replaced the signal engine on 2026-12-11 and to the 17-tool free plan of 2026-12-19 (the skill no longer routes questions to the hit-rate tables, which are Pro tools). Run the check again on the day of submission. 1.3.5 and 1.3.6 (2026-12-22) only reword: commands and setup steps left the plugin folder, and no rule or recipe changed. 1.3.7 (2026-12-25) follows that day's update: `get_trade_history` and the other paper-trading records left every public plan (16 free tools), and the pricing and key pages moved to felpra.ai. |
 | Data handling answers | Draft | [Data handling answers](#data-handling-answers) |
 | Contact email | Draft | contact@felpra.ai |
 | Acknowledgments (4) | Read in the portal | The portal shows them on the Compliance step. |

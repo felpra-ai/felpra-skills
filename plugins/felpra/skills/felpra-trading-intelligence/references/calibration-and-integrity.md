@@ -42,7 +42,7 @@ Each role reads only its own interval's candle indicators and applies one fixed 
 | Structure (group) direction | yes, against the majority class | `reliability{verdict, n}` on a group; the rate is Pro |
 | Lead-lag links | a forward test per pool of links | `evidence.validation{status, scope, verdict, n_resolved}` |
 | Tuned macro priors (`evidence.kind: hypothesis`) | tracked separately | not shown |
-| Paper trades of the stopped engine | realized results, no baseline | closed trades (`get_trade_history`) |
+| Paper trades | not provided on any plan | nothing |
 
 Consequences to work with, not around:
 
@@ -59,10 +59,10 @@ Consequences to work with, not around:
   engine version it tests. Do not present it as evidence that readings work.
 
 **With a Pro key** the tool list also has measured tables (`get_prediction_accuracy`,
-`get_signal_calibration`, `get_structure_calibration`, `get_strategy_leaderboard`). Read their own
-descriptions, and quote a rate only as "{hit rate} vs baseline {baseline}, n={n}, {window}". Regimes
-are sticky, so always guessing the common outcome already scores high: a rate without its baseline
-says nothing. State a below-baseline result first.
+`get_signal_calibration`, `get_structure_calibration`). Read their own descriptions, and quote a rate
+only as "{hit rate} vs baseline {baseline}, n={n}, {window}". Regimes are sticky, so always guessing the
+common outcome already scores high: a rate without its baseline says nothing. State a below-baseline
+result first.
 
 ## The stopped signal engine
 
@@ -73,10 +73,8 @@ appear, they are last records:
 - `bias`, `regime_label`, `detail.signal_score`, `confidence` — for example a group
   member's `target_observation` marked `legacy_combined_signal_snapshot`.
 - Everything `explain_decision` returns under `included`.
-- All rows of `get_trade_history` that closed before the stop.
 
-A user who asks "what did it say in November?" or "how did the old book do?" can have them, dated.
-Otherwise leave them out.
+A user who asks "what did it say in November?" can have them, dated. Otherwise leave them out.
 
 ## Ledger integrity — the hash chain
 

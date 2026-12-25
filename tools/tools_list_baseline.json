@@ -531,91 +531,6 @@
       "readOnlyHint": true,
       "destructiveHint": false
     },
-    "get_trade_history": {
-      "required": [
-        "market_id"
-      ],
-      "params": {
-        "action_filter": {
-          "type": [
-            "string"
-          ],
-          "enum": [
-            "all",
-            "buy",
-            "sell"
-          ]
-        },
-        "book": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": [
-            "all",
-            "exploit",
-            "explore",
-            "legacy"
-          ]
-        },
-        "hours_back": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "enum": []
-        },
-        "limit": {
-          "type": [
-            "integer"
-          ],
-          "enum": []
-        },
-        "market_id": {
-          "type": [
-            "string"
-          ],
-          "enum": [
-            "crypto",
-            "kr_stock",
-            "us_stock"
-          ]
-        },
-        "max_pnl": {
-          "type": [
-            "null",
-            "number"
-          ],
-          "enum": []
-        },
-        "min_pnl": {
-          "type": [
-            "null",
-            "number"
-          ],
-          "enum": []
-        },
-        "outcome": {
-          "type": [
-            "string"
-          ],
-          "enum": [
-            "all",
-            "loss",
-            "win"
-          ]
-        },
-        "symbol": {
-          "type": [
-            "null",
-            "string"
-          ],
-          "enum": []
-        }
-      },
-      "readOnlyHint": true,
-      "destructiveHint": false
-    },
     "search": {
       "required": [
         "query"
@@ -633,7 +548,7 @@
     }
   },
   "captured": {
-    "date": "2026-12-22",
+    "date": "2026-12-25",
     "source": "https://api.felpra.ai/mcp"
   }
 }

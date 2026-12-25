@@ -2,7 +2,7 @@
 
 Each recipe is the smallest chain that answers the question well. Budgets are calls, not effort:
 a second call that re-serves the same cache costs quota, latency and context without changing the
-answer. Everything below runs on the free plan (17 tools, 1,500 calls/day).
+answer. Everything below runs on the free plan (16 tools, 1,500 calls/day).
 
 Budgets count the calls a recipe needs. They exclude the conversation's opening `get_system_card`
 call: make it once, before the first recipe, and reuse the card rather than calling it per question
@@ -21,7 +21,7 @@ response — this file carries no figures to quote.
 | "Does copper lead X?" / "구리가 삼성전자에 영향 줘?" | W5b | 1 (+1) |
 | "What does that news mean for markets?" | W6 | 1–2 |
 | "예측 잘 맞아?" / "Is your record real / tamper-proof?" | W7 | 1–3 |
-| "How did the paper trades do?" / "Where did they lose?" | W8 | 1 |
+| "How did the paper trades do?" / "Where did they lose?" | W8 | 0 |
 | "What are you predicting right now?" | W9 | 1 |
 | ChatGPT connector / Deep Research | W10 | 2 |
 | "Should I buy X?" / "What's X trading at?" | W11 | 1 (or 0) |
@@ -398,40 +398,25 @@ the record was changed later: it is a {chain_length}-day SHA-256 chain, FELPRA's
 {self_verification.rows} links found {no mismatch}, and its latest public anchor is dated
 {latest_public_anchor.day}. That shows
 history was not rewritten after the anchor dates — it does not show the forecasts are right or
-profitable. It covers the macro regime predictions, not the position map or the paper trades."
+profitable. It covers the macro regime predictions, not the position map."
 
 If the tool list includes the Pro tables (`get_prediction_accuracy`, `get_signal_calibration`,
-`get_structure_calibration`, `get_strategy_leaderboard`), the user's key serves them: quote each rate
-with the baseline, sample size and window in the same response, and state a below-baseline result
-first.
+`get_structure_calibration`), the user's key serves them: quote each rate with the baseline, sample
+size and window in the same response, and state a below-baseline result first.
 
-## W8 — Past paper trades (1 call)
+## W8 — Paper trades (no call)
 
-```json
-{"market_id": "crypto", "limit": 20}                        // get_trade_history
-{"market_id": "crypto", "outcome": "loss", "limit": 20}     // where it lost
-```
-
-`meta.engine_status` says which engine these trades came from: `retired`, with `retired_at` and
-`last_engine_data_at`. They are the stopped engine's closed trades, a finished record — introduce them
-with that date, and do not present them as results of the position map. No current paper result is
-served on the free plan; a short `hours_back` returns zero rows for that reason, so leave it out.
-
-- `stats` is computed over the scanned set (`stats_scope`, at most the latest 1,000 matching trades),
-  not over the rows you were shown and not over the whole history
-  (`total_available_is_lower_bound`). It follows your filter: with `outcome: "loss"` the win rate is 0
-  by construction — do not quote it.
-- `win_rate` is the share of simulated trades that closed with a gain, before fees. It has no baseline
-  and is not a hit rate of forecasts. `sum_of_trade_pct` is a plain sum of per-trade percents, not a
-  portfolio return (`stats.aggregation`).
-- For losses, group the rows by `signal_pattern`, `action` or `symbol`, and say how many rows that is.
-- `costs_included: false`; `paper_trading_notice` — simulated fills, not real money.
+FELPRA tests its rules in paper trading, and since 2026-12-25 no plan provides those records: no
+positions, trades, win rate, P&L or decision log. No listed tool returns them, so make no call. Say
+that the records are not provided. That is not the same as zero trades or a bad result, and nothing
+about the result can be read from other fields, from an earlier conversation or from an older version
+of this skill. If the user wants to know how far FELPRA's record can be checked, offer W7.
 
 Answer skeleton:
 
-> These are simulated trades of FELPRA's earlier engine, which was stopped on {retired_at}. Over its
-> latest {total_trades} closed {market} trades: {win_rate}% closed with a gain, average {avg_pnl}% per
-> trade before fees. No current paper results are served on the free plan. {disclaimer}
+> FELPRA does not provide its paper-trading records, so I have no result to give you. What can be
+> checked is its prediction ledger: each macro prediction is written down before the outcome and sealed
+> in a daily hash chain. Want me to check that? {disclaimer}
 
 ## W9 — Open predictions (1 call)
 
@@ -506,8 +491,8 @@ Answer skeleton: "{n} confirmed change(s) since {window.from}: {entity} {variabl
 3. Did I turn a role or a regime into buy/sell/long/short/entry/target, or the four roles into one
    verdict? Remove it.
 4. Did I report an `INSUFFICIENT` role as neutral, or a count without its insufficient share? Fix it.
-5. Did anything come from the stopped engine (`bias`, `signal_score`, `included.*`, trades up to its
-   `retired_at`)? Drop it, or date it as history.
+5. Did anything come from the stopped engine (`bias`, `signal_score`, `included.*`)? Drop it, or date
+   it as history.
 6. Is the market closed (`basis: last_session`)? Then write "as of the {date} session".
 7. Is the disclaimer present in one line at the end?
 8. Did I fill an empty section with outside data? Remove it; report the gap instead.

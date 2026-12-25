@@ -30,8 +30,8 @@ With the skill, the agent:
 - reports an empty result as empty instead of filling the gap;
 - ends the answer with a one-line disclaimer.
 
-FELPRA does **not** provide absolute prices, buy or sell advice, or order placement. Positions,
-trades and P&L are paper trading (simulated, not real money). Nothing here is investment advice.
+FELPRA does **not** provide absolute prices, buy or sell advice, or order placement, and it does not
+provide its paper-trading records (positions, trades and P&L). Nothing here is investment advice.
 Measured hit-rate tables are part of the Pro plan; the skill needs only the free plan. This README does
 not quote numbers that change.
 

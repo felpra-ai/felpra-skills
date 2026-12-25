@@ -13,7 +13,7 @@ reference.
 | Burst | 60 / minute | 200 / minute |
 | Price | Free | Not published; **metered billing starts only after the operator's public SLA gate**; early access by email to `contact@felpra.ai` |
 
-Sources: `https://api.felpra.ai/pricing`, `https://api.felpra.ai/keys`,
+Sources: `https://felpra.ai/pricing`, `https://felpra.ai/keys`,
 `get_system_card().full_data.plans`, and the `X-RateLimit-*` headers on every response.
 
 - Keys determine the rate-limit tier. Usage is attributed per key through a one-way fingerprint, the
@@ -63,7 +63,6 @@ arguments inside that window returns the same content for full price. Values as 
 | Tool | `ai_summary_ttl_seconds` / `data_freshness_seconds` |
 |---|---|
 | `get_signals` | 60 s |
-| `get_trade_history` | 30 s |
 | `get_ledger_integrity`, `get_resolved_predictions`, `get_regime_changes` | 120 s |
 | `get_daily_brief`, `explain_decision`, `get_active_predictions` | 300 s |
 | `get_system_card` | 900 s |
@@ -147,8 +146,7 @@ The skill should keep working unchanged in that world, with four extra rules:
 |---|---|---|
 | Context tools, position map, news, regime changes (72 h / 720 h back) | yes | yes |
 | Prediction ledger (open and resolved predictions, daily hash chain) | yes | yes |
-| Measured hit-rate tables (macro prediction accuracy, signal and sector calibration, strategy leaderboard) | no | yes |
-| `get_trade_history` | closed trades, 24 h after close | real-time + live positions and decision logs |
+| Measured hit-rate tables (macro prediction accuracy, signal and sector calibration) | no | yes |
+| Paper-trading records (positions, trades, results, decision logs) | not provided | not provided |
 | Entity context links | only links that touch the requested entity | full correlation / lead-lag maps |
-| Bulk export of prediction → trade → outcome | no | yes |
 | Limits | 1,500/day per IP, 60/min | 50,000/day per key, 200/min |

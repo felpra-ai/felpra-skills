@@ -1,7 +1,7 @@
 # Tool catalog — FELPRA Trading Intelligence `2.0.0`
 
-The 17 tools the free plan lists, verified by `tools/list` and live `tools/call` on the public server
-on 2026-12-22. All are read-only (`readOnlyHint: true`,
+The 16 tools the free plan lists, verified on the public server by `tools/list` on 2026-12-25 and by
+live `tools/call` on 2026-12-22. All are read-only (`readOnlyHint: true`,
 `destructiveHint: false`, `openWorldHint: false`). Only `get_account_status` needs a connected
 account; everything else works without sign-in.
 
@@ -17,13 +17,13 @@ account; everything else works without sign-in.
 
 Contents: Shared response envelope · 1. Discovery and entry (`get_system_card`, `get_daily_brief`,
 `get_regime_changes`, `search`, `fetch`) · 2. Entity context (symbol, group, market, macro, news) ·
-3. Position map readings (`get_signals`, `explain_decision`) · 4. Predictions, ledger, paper trades
+3. Position map readings (`get_signals`, `explain_decision`) · 4. Predictions, ledger
 and account · Plan and auth matrix · Cost notes
 
 ## Shared response envelope
 
 The "report" tools (`get_system_card`, `get_daily_brief`, `get_regime_changes`, `get_signals`,
-`explain_decision`, `get_trade_history` and the prediction and ledger tools) return:
+`explain_decision` and the prediction and ledger tools) return:
 
 | Key | Content |
 |---|---|
@@ -293,15 +293,15 @@ is alphabetical, not a ranking. `signals[]` is empty and `latest_by_interval` is
 ### `explain_decision`
 `market_id` (**required**, `crypto`/`kr_stock`/`us_stock`), `symbol` (**required**, a ticker or KRX
 code in any letter case), `include` (list of `history`, `feedback`, `roles`; optional).
-It described the stopped engine's decisions. `signal` is `null`, `recent_decisions` is empty,
-`meta.current_basis.status` is `unavailable`, and `included.history`, `included.feedback` and
-`included.roles` return that engine's last records with their dates. For why a symbol reads as it does
-now, use `get_symbol_context` (`position_map.roles[].conditions` and `evidence`). Call this one only
-for a question about the past engine.
+It described the stopped engine's decisions. `signal` is `null`, `recent_decisions` is left out (`gaps`:
+`not_provided`), `meta.current_basis.status` is `unavailable`, and `included.history`,
+`included.feedback` and `included.roles` return that engine's last records with their dates. For why a
+symbol reads as it does now, use `get_symbol_context` (`position_map.roles[].conditions` and
+`evidence`). Call this one only for a question about the past engine.
 
 ---
 
-## 4. Predictions, ledger, paper trades and account
+## 4. Predictions, ledger and account
 
 ### `get_active_predictions`
 `target_market` (`crypto`/`kr_stock`/`us_stock`, optional), `limit` (20).
@@ -343,19 +343,6 @@ recomputed_days[], recomputed_mismatch[], rows, link_mismatch, day_gaps, bad_gen
 `verification_hint`. `_next_actions` carries the two canonical `get_resolved_predictions` calls for
 the latest day, ready to run.
 
-### `get_trade_history`
-`market_id` (**required**, `crypto`/`kr_stock`/`us_stock`), `outcome` (`all`|`win`|`loss`), `limit`
-(50, max 1000), `action_filter` (`all`|`buy`|`sell`), `min_pnl`, `max_pnl`, `hours_back`, `symbol`,
-`book` (`exploit`|`explore`|`legacy`|`all`).
-Closed simulated trades of the engine that stopped on 2026-12-11 (`meta.engine_status`); the free plan
-publishes a trade 24 hours after its close (`_meta.applied_limits`).
-`trades[]{symbol, action, profit_loss_pct, entry_timestamp, exit_timestamp, holding_duration,
-holding_time_str, exit_time_str, signal_pattern, …}` — **no price at which a trade opened or closed**, returns only in
-percent. `stats{total_trades, wins, losses, win_rate, avg_pnl, sum_of_trade_pct, mean_trade_pct,
-aggregation}` with `stats_scope`: computed over the scanned set (latest 1,000 matching trades at most)
-after your filters, not over the returned rows. `total_available_is_lower_bound`. Beside `full_data`:
-`costs_included: false`, `paper_trading_notice`.
-
 ### `get_account_status`
 No parameters. **Requires a connected account or API key**; without one the call returns HTTP `401`
 with `{"error": true, "error_code": "account_required", "action": "connect_account",
@@ -371,18 +358,19 @@ plan or remaining quota.
 |---|---|---|
 | Context tools, position map, news, regime changes | yes | yes |
 | Prediction ledger: open predictions, resolved rows, hash chain | yes | yes |
-| Measured hit-rate tables: macro prediction accuracy, signal and sector calibration, strategy leaderboard | no | yes |
-| `get_trade_history` | closed trades, 24 h delay | real-time, plus live positions and decision logs |
-| Entity context links | links touching the requested entity | full correlation / lead-lag maps, bulk export |
+| Measured hit-rate tables: macro prediction accuracy, signal and sector calibration | no | yes |
+| Paper-trading records: positions, trades, results, decision logs | not provided | not provided |
+| Entity context links | links touching the requested entity | full correlation / lead-lag maps |
 | `get_regime_changes` | 72 hours, no symbol level | 720 hours, up to 10 named symbols |
 | Limits | 1,500 calls/day per IP, 60/min | 50,000/day per key, 200/min |
 
-Source: `/pricing` and `get_system_card().full_data.plans`. Pro is request-only at
-`https://api.felpra.ai/keys`. The Pro tools (`get_prediction_accuracy`, `get_signal_calibration`,
-`get_structure_calibration`, `get_strategy_leaderboard` and others) are not listed on the free plan,
-and calling one returns HTTP 403 with `error_code: tier_blocked_pro`. A few tools are operator-only
-and answer `tier_blocked_internal` on any public plan. This catalog does not describe tools the free
-plan does not list; with a Pro key, read their own descriptions.
+Source: `https://felpra.ai/pricing` and `get_system_card().full_data.plans`. Pro is request-only at
+`https://felpra.ai/keys`. The Pro tools (`get_prediction_accuracy`, `get_signal_calibration`,
+`get_structure_calibration` and others) are not listed on the free plan, and calling one returns HTTP
+403 with `error_code: tier_blocked_pro`. Operator-only tools, which since 2026-12-25 include
+`get_trade_history` and everything else on paper trading, answer `tier_blocked_internal` on any public
+plan. This catalog does not describe tools the free plan does not list; with a Pro key, read their own
+descriptions.
 
 ## Cost notes
 
